@@ -61,9 +61,9 @@ class FundController extends Controller
             "order_id" => $orderid,
             "order_description" => "Deposit Request From " . $memberid,
             "ipn_callback_url" => "https://nowpayments.io",
-            "success_url" => config('detailsApp.url') . "member/payment-success/" . $orderid,
-            "cancel_url" => config('detailsApp.url') . "member/payment-cancel/" . $orderid,
-            "partially_paid_url" => config('detailsApp.url') . "member/payment-success/" . $orderid
+            "success_url" => "http://127.0.0.1:8000/member/payment-success/" . $orderid,
+            "cancel_url" => "http://127.0.0.1:8000/member/payment-cancel/" . $orderid,
+            "partially_paid_url" => "http://127.0.0.1:8000/member/payment-success/" . $orderid
         );
 
         $post = json_encode($post);
@@ -72,7 +72,7 @@ class FundController extends Controller
 
         $headers = array();
         $headers[] = "Content-Type: application/json";
-        $headers[] = "x-api-key: " . env('nowpayments_api_key');
+        $headers[] = "x-api-key: X4HRFC2-86Q41FN-HPYYPQM-Z340BJD";
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 
         $result = curl_exec($ch);
@@ -107,7 +107,7 @@ class FundController extends Controller
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'GET',
             CURLOPT_HTTPHEADER => array(
-                'x-api-key: ' . env('nowpayments_api_key'),
+                'x-api-key: X4HRFC2-86Q41FN-HPYYPQM-Z340BJD',
                 'Authorization: Bearer ' . $jwt . ''
             ),
         ));
