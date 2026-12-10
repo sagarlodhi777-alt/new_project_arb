@@ -2,7 +2,9 @@
 @section('title', 'Dashboard')
 @section('container')
     @php
-        $referralUrl = config('detailsApp.url') . 'member/register/' . data_get($data, 'memberid');
+        $memberCode = data_get($data, 'memberid');
+        $leftReferralUrl = url('/member/register/' . $memberCode . '/Left');
+        $rightReferralUrl = url('/member/register/' . $memberCode . '/Right');
     @endphp
     <style>
         .wave-container {
@@ -692,12 +694,27 @@
             </section>
             <!-- Start:: row-4 -->
             <div class="row">
-                <div class="col-lg-12 mb-3">
-                    <div class="member-referral-banner" role="alert">
-                        <span id="code">{{ $referralUrl }}</span>
-                        <span id="copyButtonId" class="float-end">
+                <div class="col-lg-6 mb-3">
+                    <div class="member-referral-banner d-flex justify-content-between align-items-center gap-2 flex-wrap" role="alert">
+                        <div>
+                            <small class="d-block text-muted">Left Referral Link</small>
+                            <span id="codeLeft">{{ $leftReferralUrl }}</span>
+                        </div>
+                        <span class="js-copy-referral" data-target="#codeLeft" data-msg="#msgTextLeft" style="cursor:pointer">
                             <i class="mdi mdi-content-copy me-1"></i>
-                            <span id="msgText" style="cursor:pointer">Copy Text</span>
+                            <span id="msgTextLeft">Copy Left</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-3">
+                    <div class="member-referral-banner d-flex justify-content-between align-items-center gap-2 flex-wrap" role="alert">
+                        <div>
+                            <small class="d-block text-muted">Right Referral Link</small>
+                            <span id="codeRight">{{ $rightReferralUrl }}</span>
+                        </div>
+                        <span class="js-copy-referral" data-target="#codeRight" data-msg="#msgTextRight" style="cursor:pointer">
+                            <i class="mdi mdi-content-copy me-1"></i>
+                            <span id="msgTextRight">Copy Right</span>
                         </span>
                     </div>
                 </div>
@@ -985,14 +1002,16 @@
     <script>
         $(document).ready(function() {
             // Referral Link Copy
-            $('#copyButtonId').on('click', function() {
-                var text = $('#code').text();
+            $('.js-copy-referral').on('click', function() {
+                var targetSelector = $(this).data('target');
+                var msgSelector = $(this).data('msg');
+                var text = $(targetSelector).text().trim();
                 var $temp = $("<input>");
                 $("body").append($temp);
                 $temp.val(text).select();
                 document.execCommand("copy");
                 $temp.remove();
-                $('#msgText').html('Text Copied');
+                $(msgSelector).html('Text Copied');
                 $('#rcode').show().delay(3000).fadeOut();
             });
         });
