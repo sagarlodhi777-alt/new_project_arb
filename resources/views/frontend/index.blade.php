@@ -1392,7 +1392,7 @@
       </nav>
       <div class="flex items-center gap-2.5 ml-auto">
         <a class="btn btn-ghost btn-sm hidden sm:inline-flex" href="{{url('/member')}}"><i class="fa-regular fa-user"></i> Login</a>
-        <a class="btn btn-primary btn-sm" href="{{url('/member/register/1')}}">Register</a>
+        <a class="btn btn-primary btn-sm" href="{{url('/member/register/1/side')}}">Register</a>
         <button class="btn btn-ghost btn-sm lg:hidden" id="burger" aria-label="Menu"><i
             class="fa-solid fa-bars"></i></button>
       </div>

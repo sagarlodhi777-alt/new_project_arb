@@ -829,8 +829,9 @@
                     <!-- Start::header-element -->
                     <li class="header-element dropdown mb-2">
                         <!-- Start::header-link|dropdown-toggle -->
-                        <a href="javascript:void(0);" class="header-link dropdown-toggle member-profile-toggle" id="mainHeaderProfile"
-                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                        <a href="javascript:void(0);" class="header-link dropdown-toggle member-profile-toggle"
+                            id="mainHeaderProfile" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                            aria-expanded="false">
                             <div class="d-flex align-items-center">
                                 <div>
                                     @if ($data['profile_image'] != '')
@@ -842,7 +843,7 @@
                                     @endif
                                     {{-- <img src="{{ asset('mem_assets/images/faces/22.jpg') }}" alt="img"
                                         class="avatar avatar-sm rounded-0"> --}}
-                                </div> 
+                                </div>
                                 <span class="mx-2">{{ $data['memberid'] }}</span>
                             </div>
                         </a>
@@ -1014,7 +1015,7 @@
                                     <a href="{{ url('/member/profile/security') }}" class="side-menu__item">Change
                                         Password</a>
                                 </li>
-                                
+
                                 <li class="slide">
                                     <a href="{{ url('/member/profile/wallet-address') }}"
                                         class="side-menu__item">Settings (Wallet Address)</a>
@@ -1117,7 +1118,32 @@
                         </li>
 
                         <!-- Start::slide -->
-                         <li class="slide has-sub">
+                        <li class="slide has-sub">
+                            <a href="javascript:void(0);" class="side-menu__item">
+                                <div class="side-menu__icon mt-1">
+                                    <i class="bx bx-money-withdraw"></i>
+                                </div>
+                                <span class="side-menu__label">DAO Activation</span>
+                                <i class="fe fe-chevron-right side-menu__angle"></i>
+                            </a>
+                            <ul class="slide-menu child1">
+                                <li class="slide side-menu__label1">
+                                    <a href="javascript:void(0)">DAO </a>
+                                </li>
+                                <li class="slide">
+                                    <a href="{{ url('/member/dao-activation') }}" class="side-menu__item">Create
+                                        DAO </a>
+                                </li>
+                                <li class="slide">
+                                    <a href="{{ url('/member/dao/dao-details') }}" class="side-menu__item">DAO
+                                        Details</a>
+                                </li>
+
+                            </ul>
+                        </li>
+
+                        <!-- Start::slide -->
+                        <li class="slide has-sub">
                             <a href="javascript:void(0);" class="side-menu__item">
                                 <div class="side-menu__icon mt-1">
                                     <i class="bx bx-money"></i>
@@ -1133,8 +1159,9 @@
                                 <!--    </a>-->
                                 <!--</li>-->
 
-                                 <li class="slide">
-                                    <a href="{{ url('member/income/staking-incomes') }}" class="side-menu__item">Staking
+                                <li class="slide">
+                                    <a href="{{ url('member/income/staking-incomes') }}"
+                                        class="side-menu__item">Staking
                                         Income
                                     </a>
                                 </li>
@@ -1147,7 +1174,8 @@
                                 </li>
 
                                 <li class="slide">
-                                    <a href="{{ url('member/income/direct-incomes') }}" class="side-menu__item">Direct
+                                    <a href="{{ url('member/income/direct-incomes') }}"
+                                        class="side-menu__item">Direct
                                         Income
                                     </a>
                                 </li>
@@ -1160,7 +1188,7 @@
 
                             </ul>
                         </li>
-                        
+
                         <li class="slide has-sub">
                             <a href="javascript:void(0);" class="side-menu__item">
                                 <div class="side-menu__icon mt-1">
@@ -1175,13 +1203,15 @@
                                 </li>
 
                                 <li class="slide">
-                                    <a href="{{ url('member/income/reward-incomes') }}" class="side-menu__item">Reward
+                                    <a href="{{ url('member/income/reward-incomes') }}"
+                                        class="side-menu__item">Reward
                                         Income
                                     </a>
                                 </li>
-                                
+
                                 <li class="slide">
-                                    <a href="{{ url('member/income/reward-details') }}" class="side-menu__item">Reward
+                                    <a href="{{ url('member/income/reward-details') }}"
+                                        class="side-menu__item">Reward
                                         Details
                                     </a>
                                 </li>
@@ -1189,8 +1219,8 @@
                             </ul>
                         </li>
                         <!-- End::slide -->
-                        
-                         <li class="slide has-sub">
+
+                        <li class="slide has-sub">
                             <a href="javascript:void(0);" class="side-menu__item">
                                 <div class="side-menu__icon mt-1">
                                     <i class="bx bx-group"></i>

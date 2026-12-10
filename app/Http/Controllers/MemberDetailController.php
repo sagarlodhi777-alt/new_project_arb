@@ -120,9 +120,12 @@ class MemberDetailController extends Controller
         //     session()->flash('failedMsg', 'This email has already been used 3 times. Please use another email.');
         //     return redirect()->back();
         // }
+       
+        $memberid = userId();
 
         $var = new MemberDetail();
-        $var->memberid = userId();
+        $var->memberid = $memberid;
+        $var->masterid = $memberid;
         $var->sponsorid = $sponsorid;
         $var->position = $request->post('position');
         $var->name = $request->post('name');
@@ -143,6 +146,7 @@ class MemberDetailController extends Controller
 
         $data = MemberDetail::find($var->id);
         $userid = $data->memberid;
+        $masterid = $data->masterid;
         $email = $data->email;
         $name = $data->name;
         $mobile = $data->mobile;
@@ -165,6 +169,7 @@ class MemberDetailController extends Controller
         $request->session()->put('name', $request->post('name'));
         $request->session()->put('position', $request->post('position'));
         $request->session()->put('memberid', $userid);
+        $request->session()->put('masterid', $masterid);
         $request->session()->put('email', $email);
         $request->session()->put('mobile', $mobile);
         $request->session()->put('country', $request->post('country'));

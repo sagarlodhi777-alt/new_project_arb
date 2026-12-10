@@ -194,7 +194,7 @@
 
                                     <div class="text-center member-auth-footer-note">
                                         <p class="member-auth-shell-note mb-0">Dont have an account?
-                                            <a href="{{ url('/member/register/1') }}" class="member-auth-link">Sign Up</a>
+                                            <a href="{{ url('/member/register/1/side') }}" class="member-auth-link">Sign Up</a>
                                         </p>
                                     </div>
                                 </div>
