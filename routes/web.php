@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\DaoController;
 use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\FundController;
 use App\Http\Controllers\IncomeController;
@@ -227,6 +228,17 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::post('createStaking', [StakingController::class, 'createStaking'])->name('createStaking');
   Route::post('createStakingTopup', [StakingController::class, 'createStakingTopup'])->name('createStakingTopup');
   Route::post('claimROI', [StakingController::class, 'claimROI'])->name('claimROI');
+
+  // dao route
+  Route::get('/dao-activation', [DaoController::class, 'daoActivation']);
+  Route::get('/dao/dao-topup', [DaoController::class, 'daoTopup']);
+  Route::get('/dao/dao-income', [DaoController::class, 'daoIncome']);
+  // Route::get('/dao/compounding-income', [DaoController::class, 'compoundingIncome']);
+  Route::get('/dao/dao-details', [DaoController::class, 'daoDetails']);
+  Route::get('/dao/break-dao/{id}', [DaoController::class, 'daoBreak']);
+  Route::post('createDao', [DaoController::class, 'createDao'])->name('createDao');
+  Route::post('createDaoTopup', [DaoController::class, 'createDaoTopup'])->name('createDaoTopup');
+  Route::post('claimROI', [DaoController::class, 'claimROI'])->name('claimROI');
 
 
   //Direct and geneology
