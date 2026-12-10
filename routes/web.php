@@ -144,7 +144,7 @@ Route::group(['prefix' => 'admin', 'middleware' => 'AdminAuth'], function () {
 
 //Member Routes
 Route::get('/member', [MemberDetailController::class, 'index']);
-Route::get('/member/register/{id}', [MemberDetailController::class, 'signup']);
+Route::get('/member/register/{id?}/{side?}', [MemberDetailController::class, 'signup']);
 Route::get('/member/account-created', [MemberDetailController::class, 'accountCreated']);
 Route::post('/userLogin', [MemberDetailController::class, 'authenticate'])->name('userLogin');
 Route::post('/userRegister', [MemberDetailController::class, 'userregister'])->name('userRegister');

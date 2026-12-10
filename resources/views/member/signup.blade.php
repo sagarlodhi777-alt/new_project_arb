@@ -130,7 +130,7 @@
                                             @enderror
                                         </div>
 
-                                        {{-- <div class="member-auth-field--full">
+                                        <div class="member-auth-field--full">
                                             <label class="form-label member-auth-label">Placement Side<sup>*</sup></label>
                                             <div class="d-flex gap-3">
                                                 <div class="form-check">
@@ -145,7 +145,7 @@
                                             @error('position')
                                                 <span class="small text-danger">{{ $message }}</span>
                                             @enderror
-                                        </div> --}}
+                                        </div>
 
                                         <div>
                                             <label for="signup-name" class="form-label member-auth-label">Name<sup>*</sup></label>
