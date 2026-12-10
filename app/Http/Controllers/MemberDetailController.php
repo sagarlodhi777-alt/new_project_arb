@@ -84,9 +84,10 @@ class MemberDetailController extends Controller
         }
     }
 
-    public function signup(Request $request, $id)
+    public function signup(Request $request, $id = '1', $side = null)
     {
         $sponsorid['sdata'] = $id;
+        $sponsorid['side'] = $side;
         $sponsorid['countries'] = Country::all();
         return view('member.signup')->with($sponsorid);
     }
@@ -96,7 +97,7 @@ class MemberDetailController extends Controller
 
         $request->validate([
             'sponsor' => 'required|exists:member_details,memberid',
-            // 'position' => 'required',
+            'position' => 'required',
             'name' => 'required',
             'email' => 'required|email',
             'mobile' => 'required|min:10|max:10',
@@ -123,6 +124,7 @@ class MemberDetailController extends Controller
         $var = new MemberDetail();
         $var->memberid = userId();
         $var->sponsorid = $sponsorid;
+        $var->position = $request->post('position');
         $var->name = $request->post('name');
         $var->email = $email;
         $var->mobile = $request->post('mobile');
@@ -136,6 +138,8 @@ class MemberDetailController extends Controller
 
 
         updateUpline($sponsorid, $var->memberid);
+        binary_count_update($var->memberid, $sponsorid, $var->position);
+        addPlacementId($var->memberid, $sponsorid, $var->position);
 
         $data = MemberDetail::find($var->id);
         $userid = $data->memberid;
@@ -159,6 +163,7 @@ class MemberDetailController extends Controller
             // });
         }
         $request->session()->put('name', $request->post('name'));
+        $request->session()->put('position', $request->post('position'));
         $request->session()->put('memberid', $userid);
         $request->session()->put('email', $email);
         $request->session()->put('mobile', $mobile);
