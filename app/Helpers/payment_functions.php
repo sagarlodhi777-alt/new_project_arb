@@ -383,6 +383,26 @@ function team_biz_update($sponsorid, $value)
     }
 }
 
+/**
+ * Walk up the sponsor chain (up to 20 levels) and increment dao_team_biz on each upline.
+ */
+function dao_team_biz_update($sponsorid, $value)
+{
+    $limit = 21;
+    for ($i = 1; $i < $limit; $i++) {
+        if (empty($sponsorid) || $sponsorid == 'Root') {
+            break;
+        }
+        $query = MemberDetail::where('memberid', $sponsorid)->first();
+        if (!$query) {
+            break;
+        }
+        $query->dao_team_biz += $value;
+        $query->save();
+        $sponsorid = $query->sponsorid;
+    }
+}
+
 function getJWttoken()
 {
     $curl = curl_init();

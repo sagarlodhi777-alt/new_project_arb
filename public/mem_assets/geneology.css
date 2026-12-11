@@ -2955,3 +2955,139 @@ h5 {
         .content-footer {
             display: none;
         }
+
+/* ==========================================================================
+   BINARY GENEALOGY CARD, LEG BADGES & EMPTY SLOT STYLES
+   ========================================================================== */
+
+.level-tree-node-item {
+    padding: 34px 8px 0 8px;
+}
+
+.level-node-card {
+    width: 196px;
+}
+
+.level-tag.left-leg-tag {
+    background: rgba(51, 176, 167, 0.18);
+    color: #5ce1d6;
+    border: 1px solid rgba(51, 176, 167, 0.35);
+}
+
+.level-tag.right-leg-tag {
+    background: rgba(245, 185, 66, 0.16);
+    color: #f6c760;
+    border: 1px solid rgba(245, 185, 66, 0.35);
+}
+
+.binary-card-package {
+    margin-top: 8px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 11px;
+    color: var(--lvl-text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.binary-card-package strong {
+    color: var(--lvl-teal-mint);
+    font-family: monospace;
+}
+
+.binary-card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.binary-leg-box {
+    background: rgba(8, 12, 18, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 4px 6px;
+    text-align: center;
+}
+
+.binary-leg-box span {
+    display: block;
+    font-size: 10px;
+    color: var(--lvl-text-muted);
+    line-height: 1.2;
+}
+
+.binary-leg-box strong {
+    display: block;
+    font-size: 11px;
+    color: var(--lvl-text-bright);
+    font-family: monospace;
+    margin-top: 1px;
+}
+
+.binary-leg-box small {
+    display: block;
+    font-size: 10px;
+    color: var(--lvl-teal-mint);
+    font-family: monospace;
+}
+
+.binary-empty-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 170px;
+    min-height: 122px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.16);
+    background: rgba(12, 18, 26, 0.6);
+    color: var(--lvl-text-muted);
+    text-decoration: none;
+    transition: all 0.25s ease;
+}
+
+.binary-empty-card:hover {
+    border-color: var(--lvl-teal-primary);
+    background: rgba(51, 176, 167, 0.09);
+    color: var(--lvl-text-bright);
+    transform: translateY(-3px);
+}
+
+.binary-empty-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    margin: 6px 0 4px;
+    color: var(--lvl-teal-mint);
+}
+
+.binary-empty-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lvl-text-bright);
+}
+
+.binary-empty-sub {
+    font-size: 10px;
+    color: var(--lvl-teal-cyan);
+    margin-top: 2px;
+}
+
+@media (max-width: 576px) {
+    .level-node-card {
+        width: 172px;
+    }
+    .binary-empty-card {
+        width: 152px;
+        min-height: 108px;
+    }
+}
