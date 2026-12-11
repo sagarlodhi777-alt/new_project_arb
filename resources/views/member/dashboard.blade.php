@@ -265,7 +265,7 @@
                             <span class="member-pill"><i class="ti ti-chart-candle"></i> Investment:
                                 $ {{ number_format($data['self_biz'], 2) }}</span>
                             <span class="member-pill"><i class="ti ti-coin"></i> DAO:
-                                $ {{ number_format((float) ($data['dao_package'] ?? 0), 2) }}</span>
+                                {{ (int) ($data['dao_status'] ?? 0) === 1 ? '$ ' . number_format((float) ($data['dao_package'] ?? 0), 2) : 'Not Active' }}</span>
                             <span class="member-pill"><i class="ti ti-layers-intersect"></i> Pool:
                                 {{ $poolSummary ? ($poolSummary['pool_code'] . ' (' . $poolSummary['filled_slots'] . '/' . $poolSummary['required_slots'] . ')') : 'Not Joined' }}</span>
                         </div>
@@ -522,11 +522,12 @@
                                     <div class="flex-grow-1 min-w-0">
                                         <div class="d-flex align-items-center justify-content-between gap-2 mb-1 flex-wrap">
                                             <p class="mb-0">DAO Activation</p>
-                                            <span class="badge {{ (float) ($data['dao_package'] ?? 0) > 0 ? 'bg-success-transparent text-success' : 'bg-secondary-transparent text-muted' }}">
-                                                {{ (float) ($data['dao_package'] ?? 0) > 0 ? 'Active' : 'Not Active' }}
+                                            @php $isDaoStatusActive = ((int) ($data['dao_status'] ?? 0) === 1); @endphp
+                                            <span class="badge {{ $isDaoStatusActive ? 'bg-success-transparent text-success' : 'bg-secondary-transparent text-muted' }}">
+                                                {{ $isDaoStatusActive ? 'Active' : 'Not Active' }}
                                             </span>
                                         </div>
-                                        <h5 class="fw-semibold mb-0 text-truncate">$ {{ number_format((float) ($data['dao_package'] ?? 0), 2) }}</h5>
+                                        <h5 class="fw-semibold mb-0 text-truncate">$ {{ number_format($isDaoStatusActive ? (float) ($data['dao_package'] ?? 0) : 0, 2) }}</h5>
                                     </div>
                                 </div>
                             </div>
@@ -572,7 +573,12 @@
                                         <div class="min-w-0">
                                             <p class="mb-1">Pool Status</p>
                                             @if ($poolSummary)
-                                                <h5 class="fw-semibold mb-0">{{ $poolSummary['pool_code'] }} Pool · {{ $poolSummary['filled_slots'] }}/{{ $poolSummary['required_slots'] }} IDs</h5>
+                                                <h5 class="fw-semibold mb-0">
+                                                    {{ $poolSummary['pool_code'] }} Pool · {{ $poolSummary['filled_slots'] }}/{{ $poolSummary['required_slots'] }} IDs
+                                                    @if (!empty($poolSummary['is_rebirth']))
+                                                        <small class="text-muted">({{ $poolSummary['position_code'] }})</small>
+                                                    @endif
+                                                </h5>
                                             @else
                                                 <h5 class="fw-semibold mb-0">Not Joined</h5>
                                             @endif
@@ -584,6 +590,12 @@
                                                 <i class="ti ti-list-numbers"></i>
                                                 Queue #{{ $poolSummary['queue_no'] }} · {{ $poolSummary['status'] === 'Qualified' ? 'Qualified' : ($poolSummary['queue_ids_needed'] . ' IDs Needed') }}
                                             </span>
+                                            @if (($poolSummary['rebirth_count'] ?? 0) > 0)
+                                                <span class="member-pill">
+                                                    <i class="ti ti-refresh"></i>
+                                                    Rebirths: {{ $poolSummary['rebirth_count'] }} ({{ $poolSummary['retopup_count'] }}× $40)
+                                                </span>
+                                            @endif
                                         @else
                                             <span class="member-pill">
                                                 <i class="ti ti-sparkles"></i> Activate account to enter V1 Pool

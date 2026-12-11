@@ -1,12 +1,12 @@
 <?php
 
 use App\Models\AddonBonusIncome;
-use App\Models\DaoDetail;
 use App\Models\MemberDetail;
 use App\Models\ImportFund;
 use App\Models\DirectIncome;
 use App\Models\IbIncome;
 use App\Models\LevelIncome;
+use App\Models\PackageDetail;
 use App\Models\PoolMember;
 use App\Models\RewardIncome;
 use App\Models\SpecialTradingBonus;
@@ -147,20 +147,22 @@ function totalDaoBinaryInc()
 
 function totalDaoAmount()
 {
-    if (!Schema::hasTable('dao_details')) {
+    if (!Schema::hasTable('package_details')) {
         return 0.0;
     }
 
-    return (float) DaoDetail::where('status', 'Active')->sum('invest_amount');
+    return (float) PackageDetail::where('package_type', 'DAO')
+        ->where('status', 'Active')
+        ->sum('package_value');
 }
 
 function totalDaoActiveCount()
 {
-    if (!Schema::hasTable('dao_details')) {
+    if (!Schema::hasTable('member_details') || !Schema::hasColumn('member_details', 'dao_status')) {
         return 0;
     }
 
-    return (int) DaoDetail::where('status', 'Active')->count();
+    return (int) MemberDetail::where('dao_status', 1)->count();
 }
 
 function totalPoolEntries()
@@ -179,6 +181,24 @@ function totalPoolQualified()
     }
 
     return (int) PoolMember::where('status', 'Qualified')->count();
+}
+
+function totalPoolRebirths()
+{
+    if (!Schema::hasTable('pool_members') || !Schema::hasColumn('pool_members', 'is_rebirth')) {
+        return 0;
+    }
+
+    return (int) PoolMember::where('pool_code', 'V1')->where('is_rebirth', true)->count();
+}
+
+function totalPoolRetopups()
+{
+    if (!Schema::hasTable('pool_members') || !Schema::hasColumn('pool_members', 'retopup_triggered')) {
+        return 0;
+    }
+
+    return (int) PoolMember::where('pool_code', 'V4')->where('retopup_triggered', true)->count();
 }
 function totalLevelInc()
 {

@@ -29,7 +29,13 @@ class StakingController extends Controller
     {
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
-        $result['sdata'] = PackageDetail::where('memberid', $result['data']['memberid'])->orderby('created_at', 'desc')->get();
+        $result['sdata'] = PackageDetail::where('memberid', $result['data']['memberid'])
+            ->where(function ($query) {
+                $query->where('package_type', '!=', 'DAO')
+                    ->orWhereNull('package_type');
+            })
+            ->orderby('created_at', 'desc')
+            ->get();
         return view('member.staking.staking-details')->with($result);
     }
 
@@ -84,7 +90,7 @@ class StakingController extends Controller
         $memberid = session('MEMBER_ID');
         $amount = (float) preg_replace('/[^0-9.]/', '', (string) $request->post('amount'));
         $txnPass = $request->post('txn_password');
-        $type = 'Activaction';
+        $type = 'Normal';
 
         $memUpdate = MemberDetail::where('memberid', $memberid)->first();
 
@@ -128,10 +134,16 @@ class StakingController extends Controller
 
             // Create investment
             $staking = new PackageDetail();
+            $staking->txn_date = now();
+            $staking->order_id = 'NRM' . time() . random_int(10, 99);
             $staking->memberid = $memberid;
-            $staking->package = $amount;
+            $staking->activated_by = 'User';
+            $staking->package = (string) $amount;
             $staking->package_type = $type;
+            $staking->package_value = (int) round($amount);
+            $staking->payment_mode = 'Fund Wallet';
             $staking->status = 'Active';
+            $staking->activated_at = now();
             $staking->save();
 
             if ($memUpdate->status == 'Temp') {
@@ -341,10 +353,16 @@ class StakingController extends Controller
 
             // Create investment
             $staking = new PackageDetail();
+            $staking->txn_date = now();
+            $staking->order_id = 'UPG' . time() . random_int(10, 99);
             $staking->memberid = $memberid;
-            $staking->package = $amount;
+            $staking->activated_by = 'User';
+            $staking->package = (string) $amount;
             $staking->package_type = $type;
+            $staking->package_value = (int) round($amount);
+            $staking->payment_mode = 'Fund Wallet';
             $staking->status = 'Active';
+            $staking->activated_at = now();
             $staking->save();
 
             $memid = userId();

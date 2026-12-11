@@ -978,6 +978,24 @@
                         <!-- End::slide -->
 
                         <!-- Start::slide -->
+                        <li class="slide">
+                            <a href="{{ url('/member/retopup-id-lookup') }}" class="side-menu__item">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon"
+                                    viewBox="0 0 256 256">
+                                    <rect width="256" height="256" fill="none" />
+                                    <circle cx="116" cy="116" r="68" opacity="0.2" />
+                                    <circle cx="116" cy="116" r="68" fill="none" stroke="currentColor"
+                                        stroke-linecap="round" stroke-linejoin="round" stroke-width="16" />
+                                    <line x1="164" y1="164" x2="216" y2="216" fill="none"
+                                        stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                        stroke-width="16" />
+                                </svg>
+                                <span class="side-menu__label">Re-topup ID Lookup</span>
+                            </a>
+                        </li>
+                        <!-- End::slide -->
+
+                        <!-- Start::slide -->
                         <li class="slide has-sub">
                             <a href="javascript:void(0);" class="side-menu__item">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon"

@@ -135,13 +135,13 @@ function totalIncome($memberid)
     return $total;
 }
 
-function sumPaidIncomeFromTable(string $table, $memberid): float
+function sumPaidIncomeFromTable(string $table, $memberid, string $column = 'memberid'): float
 {
-    if (empty($memberid) || !Schema::hasTable($table)) {
+    if (empty($memberid) || !Schema::hasTable($table) || !Schema::hasColumn($table, $column)) {
         return 0.0;
     }
 
-    $query = DB::table($table)->where('memberid', $memberid);
+    $query = DB::table($table)->where($column, $memberid);
     if (Schema::hasColumn($table, 'status')) {
         $query->where('status', 'Paid');
     }
@@ -164,6 +164,116 @@ function totalDaoBinaryIncome($memberid)
     return sumPaidIncomeFromTable('dao_binary_incomes', $memberid);
 }
 
+/**
+ * Sum active income streams recorded specifically against a pool Re-topup/Rebirth position code.
+ */
+function retopupPositionIncomesSummary(?string $positionCode): array
+{
+    $globalSingleLeg = sumPaidIncomeFromTable('global_single_leg_incomes', $positionCode, 'position_code');
+    $binary = sumPaidIncomeFromTable('binary_incomes', $positionCode, 'position_code');
+    $daoBinary = sumPaidIncomeFromTable('dao_binary_incomes', $positionCode, 'position_code');
+    $reward = sumPaidIncomeFromTable('reward_incomes', $positionCode, 'position_code');
+    $level = sumPaidIncomeFromTable('level_incomes', $positionCode, 'position_code');
+
+    return [
+        'total' => $globalSingleLeg + $binary + $daoBinary + $reward + $level,
+        'global_single_leg' => $globalSingleLeg,
+        'binary' => $binary,
+        'dao_binary' => $daoBinary,
+        'reward' => $reward,
+        'level' => $level,
+    ];
+}
+
+function poolQueueIdsNeededForRow(?PoolMember $entry): int
+{
+    if (!$entry || $entry->status === 'Qualified') {
+        return 0;
+    }
+
+    $waitingRows = PoolMember::where('pool_code', $entry->pool_code)
+        ->where('status', 'Waiting')
+        ->where('queue_no', '<=', $entry->queue_no)
+        ->get(['required_slots', 'filled_slots']);
+
+    $needed = 0;
+    foreach ($waitingRows as $w) {
+        $needed += max(0, (int) $w->required_slots - (int) $w->filled_slots);
+    }
+
+    return $needed;
+}
+
+/**
+ * Build detailed Pool stage progress and qualified rewards summary for a single Re-topup/Rebirth ID.
+ */
+function retopupPositionPoolSummary(?string $positionCode, ?string $ownerMemberId = null): ?array
+{
+    if (empty($positionCode) || !Schema::hasTable('pool_members') || !Schema::hasColumn('pool_members', 'position_code')) {
+        return null;
+    }
+
+    $query = PoolMember::where('position_code', $positionCode);
+    if (!empty($ownerMemberId)) {
+        $query->where('memberid', $ownerMemberId);
+    }
+
+    $rows = $query->get()->keyBy('pool_code');
+    if ($rows->isEmpty()) {
+        return null;
+    }
+
+    $current = null;
+    foreach (['V4', 'V3', 'V2', 'V1'] as $code) {
+        if ($rows->has($code)) {
+            $current = $rows->get($code);
+            break;
+        }
+    }
+
+    $v1Row = $rows->get('V1') ?? $current;
+    $v4Row = $rows->get('V4');
+    $qualifiedRewardTotal = 0.0;
+    $stages = [];
+
+    foreach (\App\Services\PoolService::POOLS as $code => $cfg) {
+        $stageRow = $rows->get($code);
+        $status = $stageRow ? $stageRow->status : 'Pending';
+        if ($stageRow && $stageRow->status === 'Qualified') {
+            $qualifiedRewardTotal += (float) $stageRow->reward_amount;
+        }
+        $stages[$code] = [
+            'pool_code' => $code,
+            'title' => $cfg['title'],
+            'reward_amount' => (float) ($stageRow->reward_amount ?? $cfg['reward']),
+            'required_slots' => (int) ($stageRow->required_slots ?? $cfg['required']),
+            'filled_slots' => (int) ($stageRow->filled_slots ?? 0),
+            'queue_no' => $stageRow ? (int) $stageRow->queue_no : null,
+            'status' => $status,
+        ];
+    }
+
+    return [
+        'id' => (int) $current->id,
+        'memberid' => $current->memberid,
+        'position_code' => $current->displayPositionCode(),
+        'pool_code' => $current->pool_code,
+        'queue_no' => (int) $current->queue_no,
+        'filled_slots' => (int) $current->filled_slots,
+        'required_slots' => (int) $current->required_slots,
+        'queue_ids_needed' => poolQueueIdsNeededForRow($current),
+        'status' => $current->status,
+        'is_rebirth' => (bool) ($v1Row->is_rebirth ?? $current->is_rebirth),
+        'rebirth_index' => (int) ($v1Row->rebirth_index ?? $current->rebirth_index),
+        'source_position_code' => $v1Row->source_position_code ?? $current->source_position_code,
+        'entry_amount' => (float) ($v1Row->entry_amount ?? 20.00),
+        'retopup_triggered' => (bool) ($v4Row->retopup_triggered ?? false),
+        'retopup_amount' => (float) ($v4Row->retopup_amount ?? 0.0),
+        'qualified_reward_total' => $qualifiedRewardTotal,
+        'stages' => $stages,
+    ];
+}
+
 function memberPoolDashboardSummary($memberid): ?array
 {
     if (empty($memberid) || !Schema::hasTable('pool_members')) {
@@ -172,7 +282,13 @@ function memberPoolDashboardSummary($memberid): ?array
 
     $entry = null;
     foreach (['V4', 'V3', 'V2', 'V1'] as $code) {
-        $row = PoolMember::where('pool_code', $code)->where('memberid', $memberid)->first();
+        $row = PoolMember::where('pool_code', $code)
+            ->where('memberid', $memberid)
+            ->where('status', 'Waiting')
+            ->orderBy('rebirth_index')
+            ->orderBy('queue_no')
+            ->first();
+
         if ($row) {
             $entry = $row;
             break;
@@ -180,28 +296,43 @@ function memberPoolDashboardSummary($memberid): ?array
     }
 
     if (!$entry) {
-        return null;
-    }
+        foreach (['V4', 'V3', 'V2', 'V1'] as $code) {
+            $row = PoolMember::where('pool_code', $code)
+                ->where('memberid', $memberid)
+                ->orderByDesc('id')
+                ->first();
 
-    $queueNeeded = 0;
-    if ($entry->status !== 'Qualified') {
-        $waitingRows = PoolMember::where('pool_code', $entry->pool_code)
-            ->where('status', 'Waiting')
-            ->where('queue_no', '<=', $entry->queue_no)
-            ->get(['required_slots', 'filled_slots']);
-
-        foreach ($waitingRows as $w) {
-            $queueNeeded += max(0, (int) $w->required_slots - (int) $w->filled_slots);
+            if ($row) {
+                $entry = $row;
+                break;
+            }
         }
     }
 
+    if (!$entry) {
+        return null;
+    }
+
+    $rebirthCount = (int) PoolMember::where('pool_code', 'V1')
+        ->where('memberid', $memberid)
+        ->where('is_rebirth', true)
+        ->count();
+    $retopupCount = (int) PoolMember::where('pool_code', 'V4')
+        ->where('memberid', $memberid)
+        ->where('retopup_triggered', true)
+        ->count();
+
     return [
         'pool_code' => $entry->pool_code,
+        'position_code' => $entry->displayPositionCode(),
+        'is_rebirth' => (bool) $entry->is_rebirth,
         'queue_no' => (int) $entry->queue_no,
         'filled_slots' => (int) $entry->filled_slots,
         'required_slots' => (int) $entry->required_slots,
-        'queue_ids_needed' => $queueNeeded,
+        'queue_ids_needed' => poolQueueIdsNeededForRow($entry),
         'status' => $entry->status,
+        'rebirth_count' => $rebirthCount,
+        'retopup_count' => $retopupCount,
     ];
 }
 

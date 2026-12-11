@@ -262,11 +262,13 @@ class LevelsController extends Controller
     {
         $poolCode = $this->normalizePoolCode($poolCode);
         $loggedInMemberId = session('MEMBER_ID');
+        $raw = strtoupper(trim((string) $did));
 
         $targetPool = Schema::hasTable('pool_members')
             ? (is_numeric($did)
                 ? PoolMember::where('pool_code', $poolCode)->find($did)
-                : PoolMember::where('pool_code', $poolCode)->where('memberid', strtoupper(trim($did)))->first())
+                : (PoolMember::where('pool_code', $poolCode)->where('position_code', $raw)->first()
+                    ?: PoolMember::where('pool_code', $poolCode)->where('memberid', $raw)->orderBy('is_rebirth')->orderBy('queue_no')->first()))
             : null;
 
         if (!$targetPool) {
@@ -274,7 +276,7 @@ class LevelsController extends Controller
             return redirect()->to('/member/pool/genealogy/' . $poolCode);
         }
 
-        return $this->renderPoolView($targetPool->memberid, $poolCode, $loggedInMemberId);
+        return $this->renderPoolView($targetPool->memberid, $poolCode, $loggedInMemberId, (int) $targetPool->id);
     }
 
     public function searchPoolGenealogy(Request $request)
@@ -288,7 +290,8 @@ class LevelsController extends Controller
         $searchid = strtoupper(trim($request->post('searchid')));
 
         $targetPool = Schema::hasTable('pool_members')
-            ? PoolMember::where('pool_code', $poolCode)->where('memberid', $searchid)->first()
+            ? (PoolMember::where('pool_code', $poolCode)->where('position_code', $searchid)->first()
+                ?: PoolMember::where('pool_code', $poolCode)->where('memberid', $searchid)->orderBy('is_rebirth')->orderBy('queue_no')->first())
             : null;
 
         if (!$targetPool) {
@@ -296,23 +299,25 @@ class LevelsController extends Controller
             return redirect()->to('/member/pool/genealogy/' . $poolCode);
         }
 
-        return $this->renderPoolView($targetPool->memberid, $poolCode, $loggedInMemberId);
+        return $this->renderPoolView($targetPool->memberid, $poolCode, $loggedInMemberId, (int) $targetPool->id);
     }
 
-    private function renderPoolView(?string $targetMemberId, string $poolCode, ?string $loggedInMemberId)
+    private function renderPoolView(?string $targetMemberId, string $poolCode, ?string $loggedInMemberId, ?int $targetPoolId = null)
     {
         $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
         $result['poolCode'] = $poolCode;
         $result['pools'] = PoolService::POOLS;
         $result['poolConfig'] = PoolService::POOLS[$poolCode];
 
-        $poolData = $this->buildPoolGenealogy($targetMemberId, $poolCode);
+        $poolData = $this->buildPoolGenealogy($targetMemberId, $poolCode, $targetPoolId);
         $result['tree'] = $poolData['tree'];
         $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
         $result['filledCount'] = $poolData['filledCount'];
         $result['totalInPool'] = $poolData['totalInPool'];
         $result['directIdsRequired'] = $poolData['directIdsRequired'];
         $result['queueIdsRequired'] = $poolData['queueIdsRequired'];
+        $result['memberPositions'] = $poolData['memberPositions'];
+        $result['rebirthStats'] = $poolData['rebirthStats'];
         $result['is_root_view'] = ($targetMemberId === $loggedInMemberId);
 
         return view('member.pool.genealogy')->with($result);
@@ -330,10 +335,11 @@ class LevelsController extends Controller
     /**
      * Build single-leg FIFO batch pool view (Root ID + its required 5/4/3/2 batch slots).
      */
-    private function buildPoolGenealogy(?string $rootMemberId, string $poolCode): array
+    private function buildPoolGenealogy(?string $rootMemberId, string $poolCode, ?int $targetPoolId = null): array
     {
         $config = PoolService::POOLS[$poolCode];
         $required = (int) $config['required'];
+        $emptyStats = ['total_entries' => 0, 'rebirth_ids' => 0, 'retopup_count' => 0, 'retopup_amount' => 0.0];
 
         if (empty($rootMemberId) || !Schema::hasTable('pool_members')) {
             return [
@@ -343,20 +349,44 @@ class LevelsController extends Controller
                 'totalInPool' => 0,
                 'directIdsRequired' => 0,
                 'queueIdsRequired' => 0,
+                'memberPositions' => collect(),
+                'rebirthStats' => $emptyStats,
             ];
         }
 
         $totalInPool = PoolMember::where('pool_code', $poolCode)->count();
-        $rootPool = PoolMember::where('pool_code', $poolCode)->where('memberid', $rootMemberId)->first();
+        $rootPool = $targetPoolId
+            ? PoolMember::where('pool_code', $poolCode)->find($targetPoolId)
+            : PoolMember::where('pool_code', $poolCode)
+                ->where('memberid', $rootMemberId)
+                ->orderBy('is_rebirth')
+                ->orderBy('queue_no')
+                ->first();
+
+        $ownerMemberId = $rootPool?->memberid ?: $rootMemberId;
+        $memberPositions = PoolMember::where('pool_code', $poolCode)
+            ->where('memberid', $ownerMemberId)
+            ->orderBy('rebirth_index')
+            ->orderBy('queue_no')
+            ->get();
+
+        $rebirthStats = [
+            'total_entries' => (int) PoolMember::where('pool_code', 'V1')->where('memberid', $ownerMemberId)->count(),
+            'rebirth_ids' => (int) PoolMember::where('pool_code', 'V1')->where('memberid', $ownerMemberId)->where('is_rebirth', true)->count(),
+            'retopup_count' => (int) PoolMember::where('pool_code', 'V4')->where('memberid', $ownerMemberId)->where('retopup_triggered', true)->count(),
+            'retopup_amount' => (float) PoolMember::where('pool_code', 'V4')->where('memberid', $ownerMemberId)->where('retopup_triggered', true)->sum('retopup_amount'),
+        ];
 
         if (!$rootPool) {
             return [
                 'tree' => null,
-                'rootDetail' => null,
+                'rootDetail' => MemberDetail::where('memberid', $ownerMemberId)->first(),
                 'filledCount' => 0,
                 'totalInPool' => $totalInPool,
                 'directIdsRequired' => 0,
                 'queueIdsRequired' => 0,
+                'memberPositions' => $memberPositions,
+                'rebirthStats' => $rebirthStats,
             ];
         }
 
@@ -385,6 +415,8 @@ class LevelsController extends Controller
 
         $attachMeta = function (PoolMember $row) use ($memberDetails, $waitingRows) {
             $detail = $memberDetails->get($row->memberid);
+            $row->display_id = $row->displayPositionCode();
+            $row->parent_display_id = $row->parent_position_code ?: $row->parent_memberid;
             $row->member_name = $detail->name ?? 'Member';
             $row->profile_image = $detail->profile_image ?? null;
             $row->sponsorid = $detail->sponsorid ?? '-';
@@ -420,7 +452,7 @@ class LevelsController extends Controller
                 $slots[] = (object) [
                     'is_empty' => true,
                     'slot_no' => $slotNo,
-                    'parent_memberid' => $rootPool->memberid,
+                    'parent_memberid' => $rootPool->displayPositionCode(),
                     'children' => [],
                 ];
             }
@@ -436,6 +468,8 @@ class LevelsController extends Controller
             'totalInPool' => $totalInPool,
             'directIdsRequired' => $rootPool->direct_ids_needed,
             'queueIdsRequired' => $rootPool->queue_ids_needed,
+            'memberPositions' => $memberPositions,
+            'rebirthStats' => $rebirthStats,
         ];
     }
 }

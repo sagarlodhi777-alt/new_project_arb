@@ -349,7 +349,7 @@
                             <div class="row align-items-center">
                                 <div class="col-9">
                                     <h4 class="mb-0">{{ totalPoolEntries() }} Entries</h4>
-                                    <p class="mb-0">Pool Members ({{ totalPoolQualified() }} Qualified)</p>
+                                    <p class="mb-0">Pool Members ({{ totalPoolQualified() }} Qualified · {{ totalPoolRebirths() }} Rebirths)</p>
                                 </div>
                                 <div class="col-3 text-right">
                                     <i class="ik ik-layers f-30"></i>

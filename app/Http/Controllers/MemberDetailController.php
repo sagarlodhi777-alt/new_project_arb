@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Country;
 use App\Models\DashMessage;
 use App\Models\MemberDetail;
+use App\Models\PoolMember;
 use App\Models\SetRate;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class MemberDetailController extends Controller
 {
@@ -218,6 +220,48 @@ class MemberDetailController extends Controller
         $result['popupLink'] = $popupLink;
 
         return view('member.dashboard')->with($result);
+    }
+
+    public function retopupIdLookup(Request $request)
+    {
+        $memberid = session('MEMBER_ID');
+        $result['data'] = MemberDetail::where('memberid', $memberid)->first();
+
+        $rebirthPositions = (Schema::hasTable('pool_members') && Schema::hasColumn('pool_members', 'position_code'))
+            ? PoolMember::where('pool_code', 'V1')
+                ->where('memberid', $memberid)
+                ->where('is_rebirth', true)
+                ->orderBy('rebirth_index')
+                ->orderBy('queue_no')
+                ->get()
+            : collect();
+
+        $searchedCode = strtoupper(trim((string) $request->query('position_code', '')));
+        $selectedCode = null;
+        $lookupError = null;
+
+        if ($searchedCode !== '') {
+            $matched = $rebirthPositions->first(function (PoolMember $row) use ($searchedCode) {
+                return strtoupper($row->displayPositionCode()) === $searchedCode;
+            });
+
+            if ($matched) {
+                $selectedCode = $matched->displayPositionCode();
+            } else {
+                $lookupError = "Re-topup ID '{$searchedCode}' was not found under your account.";
+            }
+        } elseif ($rebirthPositions->isNotEmpty()) {
+            $selectedCode = $rebirthPositions->first()->displayPositionCode();
+        }
+
+        $result['rebirthPositions'] = $rebirthPositions;
+        $result['searchedCode'] = $searchedCode;
+        $result['selectedCode'] = $selectedCode;
+        $result['lookupError'] = $lookupError;
+        $result['poolSummary'] = $selectedCode ? retopupPositionPoolSummary($selectedCode, $memberid) : null;
+        $result['incomes'] = retopupPositionIncomesSummary($selectedCode);
+
+        return view('member.retopup-id-lookup')->with($result);
     }
 
     public function logout(Request $request)

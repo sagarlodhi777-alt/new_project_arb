@@ -163,6 +163,7 @@ Route::post('/memretrivePassword', [MemberDetailController::class, 'memretrivePa
 Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
 
   Route::get('/dashboard', [MemberDetailController::class, 'dashboard']);
+  Route::get('/retopup-id-lookup', [MemberDetailController::class, 'retopupIdLookup'])->name('retopupIdLookup');
   Route::get('/logout', [MemberDetailController::class, 'logout']);
 
   Route::get('/trading/arbitrage-trading', [MemberDetailController::class, 'trading']);
