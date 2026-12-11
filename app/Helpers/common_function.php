@@ -32,3 +32,26 @@ function binary_count_update($memberid, $placementid, $position)
         }
     }
 }
+
+function binary_biz_update($memberid, $placementid, $position, $value)
+{
+    while ($placementid != 'Root') {
+        if ($position == 'Left') {
+            $query = MemberDetail::where('memberid', $placementid)->first();
+            $query->left_amount +=  $value;
+            $query->left_balance +=  $value;
+            $query->monthly_left +=  $value;
+            $query->save();
+            $position = $query->position;
+            $placementid = $query->placementid;
+        } elseif ($position == 'Right') {
+            $query = MemberDetail::where('memberid', $placementid)->first();
+            $query->right_amount +=  $value;
+            $query->right_balance +=  $value;
+            $query->monthly_right +=  $value;
+            $query->save();
+            $position = $query->position;
+            $placementid = $query->placementid;
+        }
+    }
+}

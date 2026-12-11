@@ -1,5 +1,5 @@
 @extends('member.layouts.main')
-@section('title', 'Staking Creation')
+@section('title', 'Activaction Creation')
 @section('container')
     <!--**********************************
                                                                                     Content body start
@@ -10,9 +10,9 @@
             <!-- row -->
             <div class="row">
                 <div class="mb-3 mt-5">
-                    <h5 class="fw-medium mb-0">Investment Creation</h5>
+                    <h5 class="fw-medium mb-0">Activaction Creation</h5>
                     <div class="text-muted fs-13 op-8 mb-3">
-                        create your Investment
+                        create your Activaction
                     </div>
                 </div>
                 <div class="col-xl-6 col-lg-6">
@@ -42,7 +42,7 @@
                     @endif
                     <div class="card custom-card card-bx m-b30">
                         <div class="card-header">
-                            <h6 class="title">Create Investment Form</h6>
+                            <h6 class="title">Create Activaction Form</h6>
                         </div>
                         <form action="{{ route('createStaking') }}" method="post" id="stakingForm">
                             @csrf
@@ -55,32 +55,28 @@
                                         <span class="text-danger"> {{ $message }}</span>
                                     @enderror
                                 </div>
-                                <div class="col-sm-12 mb-3">
+                                {{-- <div class="col-sm-12 mb-3">
                                     <label class="form-label">Investment Package</label>
 
-                                    <select class="form-select" id="stak_package" name="stak_package" required>
-                                        <option value="">Select Package</option>
-                                        <option value="Silver">Silver ($100 - $1,000)</option>
-                                        <option value="Gold">Gold ($1,100 - $5,000)</option>
-                                        <option value="Platinum">Platinum ($5,100 - $10,000)</option>
-                                        <option value="Diamond">Diamond ($10,100+)</option>
-                                    </select>
+                                    <input type="text" class="form-control" name="stak_package" value="$ 20" readonly>
 
                                     @error('stak_package')
                                         <span style="color:red">{{ $message }}</span>
                                     @enderror
-                                </div>
+                                </div> --}}
 
                                 <div class="col-sm-12 mb-3">
-                                    <label class="form-label">Investment Amount</label>
-
-                                    <input type="number" class="form-control" name="amount" id="amount"
-                                        value="{{ old('amount') }}" step="1" placeholder="Enter Investment Amount" required
-                                        >
-
-                                    <small id="amount_limit" class="text-warning d-block mt-2"></small>
-
-                                    <small id="amount_error" class="d-block mt-1" style="color:red"></small>
+                                    <label class="form-label">Activaction Amount</label>
+                                    <div class="row">
+                                        <div class="col-2 me-0 pe-0">
+                                            <input type="text" class="form-control" value="$" readonly
+                                                style="border-top-right-radius: 0px; border-bottom-right-radius:0px">
+                                        </div>
+                                        <div class="col-10 ms-0 ps-0">
+                                            <input type="text" class="form-control" name="amount" value="20"
+                                                style="border-top-left-radius: 0px; border-bottom-left-radius:0px" readonly>
+                                        </div>
+                                    </div>
 
                                     @error('amount')
                                         <span style="color:red">{{ $message }}</span>
@@ -112,7 +108,7 @@
                                 </div>
                                 <div class="col-sm-12 m-b30 mt-3">
                                     <input type="hidden" class="form-control" value="{{ csrf_token() }}" id="csrf">
-                                    <button type="submit" class="btn btn-primary float-end" id="act_btn">Create Investment</button>
+                                    <button type="submit" class="btn btn-primary float-end" id="act_btn">Create Activaction</button>
                                 </div>
                             </div>
                         </form>

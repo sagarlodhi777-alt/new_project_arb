@@ -1098,20 +1098,24 @@
                                 <div class="side-menu__icon mt-1">
                                     <i class="bx bx-money-withdraw"></i>
                                 </div>
-                                <span class="side-menu__label">Investment</span>
+                                <span class="side-menu__label">Activaction</span>
                                 <i class="fe fe-chevron-right side-menu__angle"></i>
                             </a>
                             <ul class="slide-menu child1">
                                 <li class="slide side-menu__label1">
-                                    <a href="javascript:void(0)">Investment </a>
+                                    <a href="javascript:void(0)">Activaction </a>
                                 </li>
                                 <li class="slide">
-                                    <a href="{{ url('/member/staking') }}" class="side-menu__item">Create
-                                        Investment</a>
+                                    <a href="{{ url('/member/activaction') }}" class="side-menu__item">Create
+                                        Activaction</a>
                                 </li>
                                 <li class="slide">
-                                    <a href="{{ url('/member/staking/staking-details') }}"
-                                        class="side-menu__item">Investment Details</a>
+                                    <a href="{{ url('/member/upgrade-activaction') }}" class="side-menu__item">Upgrade
+                                        Activaction</a>
+                                </li>
+                                <li class="slide">
+                                    <a href="{{ url('/member/activaction/activaction-details') }}"
+                                        class="side-menu__item">Activaction Details</a>
                                 </li>
 
                             </ul>

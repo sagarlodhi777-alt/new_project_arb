@@ -219,13 +219,15 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::get('/wallet/wallet-history', [WithdrawalController::class, 'withdrlHistory']);
 
   // staking route
-  Route::get('/staking', [StakingController::class, 'staking']);
+  Route::get('/activaction', [StakingController::class, 'staking']);
+  Route::get('/upgrade-activaction', [StakingController::class, 'upgradeAct']);
   Route::get('/staking/staking-topup', [StakingController::class, 'stakingTopup']);
   Route::get('/staking/staking-income', [StakingController::class, 'stakingIncome']);
   // Route::get('/staking/compounding-income', [StakingController::class, 'compoundingIncome']);
-  Route::get('/staking/staking-details', [StakingController::class, 'stakingDetails']);
+  Route::get('/activaction/activaction-details', [StakingController::class, 'stakingDetails']);
   Route::get('/staking/break-staking/{id}', [StakingController::class, 'stakingBreak']);
   Route::post('createStaking', [StakingController::class, 'createStaking'])->name('createStaking');
+  Route::post('upgradeActivaction', [StakingController::class, 'upgradeActivaction'])->name('upgradeActivaction');
   Route::post('createStakingTopup', [StakingController::class, 'createStakingTopup'])->name('createStakingTopup');
   Route::post('claimROI', [StakingController::class, 'claimROI'])->name('claimROI');
 

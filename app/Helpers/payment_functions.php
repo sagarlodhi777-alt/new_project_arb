@@ -118,46 +118,46 @@ function Income3xachieved($memberid)
 
 
 //Direct Income functions
-function directIncome($sponsorid, $memberid, $name, $package, $type)
-{
-    if ($sponsorid != 'Root') {
-        $var = MemberDetail::where('memberid', $sponsorid)->first();
-        $status = $var->status;
-        $sponsor_package = $var->package;
+// function directIncome($sponsorid, $memberid, $name, $package, $type)
+// {
+//     if ($sponsorid != 'Root') {
+//         $var = MemberDetail::where('memberid', $sponsorid)->first();
+//         $status = $var->status;
+//         $sponsor_package = $var->package;
 
-        $direct_amount = $package / 100 * 5;
+//         $direct_amount = $package / 100 * 5;
 
-        if ($status == 'Active') {
-            $capping = capping($sponsorid);
-            $achieved = Income3xachieved($sponsorid);
-            $balance = $capping - $achieved;
-            if ($balance <= $direct_amount) {
-                $amount = $balance;
-            } else {
-                $amount = $direct_amount;
-            }
+//         if ($status == 'Active') {
+//             $capping = capping($sponsorid);
+//             $achieved = Income3xachieved($sponsorid);
+//             $balance = $capping - $achieved;
+//             if ($balance <= $direct_amount) {
+//                 $amount = $balance;
+//             } else {
+//                 $amount = $direct_amount;
+//             }
 
-            if ($amount > 0) {
-                $insert = new DirectIncome();
-                $insert->memberid = $sponsorid;
-                $insert->amount = $amount;
-                $insert->directid = $memberid;
-                $insert->name = $name;
-                $insert->package = $package;
-                $insert->sponsor_package = $sponsor_package;
-                $insert->type = $type;
-                $insert->status = 'Paid';
-                $insert->save();
+//             if ($amount > 0) {
+//                 $insert = new DirectIncome();
+//                 $insert->memberid = $sponsorid;
+//                 $insert->amount = $amount;
+//                 $insert->directid = $memberid;
+//                 $insert->name = $name;
+//                 $insert->package = $package;
+//                 $insert->sponsor_package = $sponsor_package;
+//                 $insert->type = $type;
+//                 $insert->status = 'Paid';
+//                 $insert->save();
 
-                $wallet = $var->wallet;
-                $var->wallet += $amount;
-                $var->save();
+//                 $wallet = $var->wallet;
+//                 $var->wallet += $amount;
+//                 $var->save();
 
-                walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Direct Income', 'Direct Income Amount Added into wallet. Payment Id-' . $insert->id);
-            }
-        }
-    }
-}
+//                 walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Direct Income', 'Direct Income Amount Added into wallet. Payment Id-' . $insert->id);
+//             }
+//         }
+//     }
+// }
 
 function levelRate($level)
 {
