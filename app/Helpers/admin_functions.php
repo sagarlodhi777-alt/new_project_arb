@@ -1,16 +1,20 @@
 <?php
 
 use App\Models\AddonBonusIncome;
+use App\Models\DaoDetail;
 use App\Models\MemberDetail;
 use App\Models\ImportFund;
 use App\Models\DirectIncome;
 use App\Models\IbIncome;
 use App\Models\LevelIncome;
+use App\Models\PoolMember;
 use App\Models\RewardIncome;
 use App\Models\SpecialTradingBonus;
 use App\Models\StakingDetail;
 use App\Models\StakingIncome;
 use App\Models\WithdrawalRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 function totalMembersadmin()
 {
@@ -104,8 +108,77 @@ function totalinFundWallet()
 
 function totalInc()
 {
-    $total = totalLevelInc() + totalStakingInc() + totalRewardInc() + totalDirectInc();
+    $total = totalLevelInc()
+        + totalRewardInc()
+        + totalGlobalSingleLegInc()
+        + totalBinaryInc()
+        + totalDaoBinaryInc();
     return $total;
+}
+
+function sumAdminIncomeTable(string $table): float
+{
+    if (!Schema::hasTable($table)) {
+        return 0.0;
+    }
+
+    $query = DB::table($table);
+    if (Schema::hasColumn($table, 'status')) {
+        $query->where('status', 'Paid');
+    }
+
+    return (float) $query->sum('amount');
+}
+
+function totalGlobalSingleLegInc()
+{
+    return sumAdminIncomeTable('global_single_leg_incomes');
+}
+
+function totalBinaryInc()
+{
+    return sumAdminIncomeTable('binary_incomes');
+}
+
+function totalDaoBinaryInc()
+{
+    return sumAdminIncomeTable('dao_binary_incomes');
+}
+
+function totalDaoAmount()
+{
+    if (!Schema::hasTable('dao_details')) {
+        return 0.0;
+    }
+
+    return (float) DaoDetail::where('status', 'Active')->sum('invest_amount');
+}
+
+function totalDaoActiveCount()
+{
+    if (!Schema::hasTable('dao_details')) {
+        return 0;
+    }
+
+    return (int) DaoDetail::where('status', 'Active')->count();
+}
+
+function totalPoolEntries()
+{
+    if (!Schema::hasTable('pool_members')) {
+        return 0;
+    }
+
+    return (int) PoolMember::count();
+}
+
+function totalPoolQualified()
+{
+    if (!Schema::hasTable('pool_members')) {
+        return 0;
+    }
+
+    return (int) PoolMember::where('status', 'Qualified')->count();
 }
 function totalLevelInc()
 {

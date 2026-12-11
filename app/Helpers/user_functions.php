@@ -8,12 +8,15 @@ use App\Models\RewardIncome;
 use App\Models\ImportFund;
 use App\Models\LevelIncome;
 use App\Models\MemberDetail;
+use App\Models\PoolMember;
 use App\Models\RankIncome;
 use App\Models\SpecialTradingBonus;
 use App\Models\StakingIncome;
 use App\Models\TicketText;
 use App\Models\UplineMember;
 use App\Models\WithdrawalRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 function userId()
 {
@@ -124,8 +127,82 @@ function totalDeposit($memberid)
 
 function totalIncome($memberid)
 {
-    $total = totalStakingIncome($memberid) + totalLevelIncome($memberid) + totalRewardIncome($memberid) + totalDirectIncome($memberid);
+    $total = totalLevelIncome($memberid)
+        + totalRewardIncome($memberid)
+        + totalGlobalSingleLegIncome($memberid)
+        + totalBinaryIncome($memberid)
+        + totalDaoBinaryIncome($memberid);
     return $total;
+}
+
+function sumPaidIncomeFromTable(string $table, $memberid): float
+{
+    if (empty($memberid) || !Schema::hasTable($table)) {
+        return 0.0;
+    }
+
+    $query = DB::table($table)->where('memberid', $memberid);
+    if (Schema::hasColumn($table, 'status')) {
+        $query->where('status', 'Paid');
+    }
+
+    return (float) $query->sum('amount');
+}
+
+function totalGlobalSingleLegIncome($memberid)
+{
+    return sumPaidIncomeFromTable('global_single_leg_incomes', $memberid);
+}
+
+function totalBinaryIncome($memberid)
+{
+    return sumPaidIncomeFromTable('binary_incomes', $memberid);
+}
+
+function totalDaoBinaryIncome($memberid)
+{
+    return sumPaidIncomeFromTable('dao_binary_incomes', $memberid);
+}
+
+function memberPoolDashboardSummary($memberid): ?array
+{
+    if (empty($memberid) || !Schema::hasTable('pool_members')) {
+        return null;
+    }
+
+    $entry = null;
+    foreach (['V4', 'V3', 'V2', 'V1'] as $code) {
+        $row = PoolMember::where('pool_code', $code)->where('memberid', $memberid)->first();
+        if ($row) {
+            $entry = $row;
+            break;
+        }
+    }
+
+    if (!$entry) {
+        return null;
+    }
+
+    $queueNeeded = 0;
+    if ($entry->status !== 'Qualified') {
+        $waitingRows = PoolMember::where('pool_code', $entry->pool_code)
+            ->where('status', 'Waiting')
+            ->where('queue_no', '<=', $entry->queue_no)
+            ->get(['required_slots', 'filled_slots']);
+
+        foreach ($waitingRows as $w) {
+            $queueNeeded += max(0, (int) $w->required_slots - (int) $w->filled_slots);
+        }
+    }
+
+    return [
+        'pool_code' => $entry->pool_code,
+        'queue_no' => (int) $entry->queue_no,
+        'filled_slots' => (int) $entry->filled_slots,
+        'required_slots' => (int) $entry->required_slots,
+        'queue_ids_needed' => $queueNeeded,
+        'status' => $entry->status,
+    ];
 }
 
 function totalStakingIncome($memberid)

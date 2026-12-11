@@ -5,9 +5,9 @@
         <div class="container-fluid">
             <div class="row">
                 <div class="mb-3 mt-3">
-                    <h5 class="fw-medium mb-0">Pool Genealogy</h5>
+                    <h5 class="fw-medium mb-0">Pool Genealogy ({{ $poolCode }} Pool)</h5>
                     <div class="text-muted fs-13 op-8 mb-3">
-                        Check your Global Auto-Pool Tree (Pool #{{ $poolNo }})
+                        Single-Leg FIFO Autopool — {{ $poolConfig['required'] }} IDs fill under each position to earn ${{ number_format($poolConfig['reward'], 0) }}
                     </div>
                 </div>
 
@@ -27,28 +27,28 @@
 
                 <div class="col-xl-12">
                     <div class="level-genealogy-container">
-                        <!-- Pool Selector & Search Bar -->
+                        <!-- Pool Tabs & Search Bar -->
                         <div class="level-search-banner">
                             <div class="row align-items-center justify-content-between g-2">
-                                <div class="col-md-6 d-flex flex-wrap align-items-center gap-2">
+                                <div class="col-md-7 d-flex flex-wrap align-items-center gap-2">
                                     <h6 class="level-search-title me-2 mb-0">
                                         <i class="fe fe-layers"></i>
-                                        Select Pool:
+                                        Pools:
                                     </h6>
-                                    @foreach ($pools as $pNo)
-                                        <a href="{{ url('/member/pool/genealogy/' . $pNo) }}"
-                                            class="btn btn-sm {{ (int) $poolNo === (int) $pNo ? 'btn-primary' : 'btn-outline-secondary text-light' }}">
-                                            Pool {{ $pNo }}
+                                    @foreach ($pools as $code => $cfg)
+                                        <a href="{{ url('/member/pool/genealogy/' . $code) }}"
+                                            class="btn btn-sm {{ $poolCode === $code ? 'btn-primary' : 'btn-outline-secondary text-light' }}">
+                                            {{ $code }} · ${{ number_format($cfg['reward'], 0) }} ({{ $cfg['required'] }} IDs)
                                         </a>
                                     @endforeach
                                 </div>
                                 <div class="col-md-5 col-lg-4">
                                     <form action="{{ route('searchPoolGenealogy') }}" method="post" class="m-0">
                                         @csrf
-                                        <input type="hidden" name="pool_no" value="{{ $poolNo }}">
+                                        <input type="hidden" name="pool_code" value="{{ $poolCode }}">
                                         <div class="input-group">
                                             <input type="text" class="form-control form-control-sm level-search-input"
-                                                placeholder="Search Member ID in Pool #{{ $poolNo }}" name="searchid"
+                                                placeholder="Search Member ID in {{ $poolCode }}" name="searchid"
                                                 value="{{ request('searchid') }}" required>
                                             <button class="btn btn-sm level-search-btn" type="submit">
                                                 <i class="fe fe-arrow-right"></i> Search
@@ -62,11 +62,11 @@
                         @if (empty($is_root_view) || ($d_data['memberid'] ?? null) !== ($data['memberid'] ?? null))
                             <div class="level-reroot-banner">
                                 <div>
-                                    <i class="fe fe-info me-1"></i> Viewing Pool #{{ $poolNo }} tree for:
+                                    <i class="fe fe-info me-1"></i> Viewing {{ $poolCode }} slots for:
                                     <strong>{{ $d_data['memberid'] ?? '-' }}</strong> ({{ $d_data['name'] ?? 'Member' }})
                                 </div>
-                                <a href="{{ url('/member/pool/genealogy/' . $poolNo) }}" class="level-back-root-btn">
-                                    <i class="fe fe-corner-up-left"></i> Return to My Pool Tree
+                                <a href="{{ url('/member/pool/genealogy/' . $poolCode) }}" class="level-back-root-btn">
+                                    <i class="fe fe-corner-up-left"></i> Return to My {{ $poolCode }} View
                                 </a>
                             </div>
                         @endif
@@ -75,16 +75,32 @@
                         <div class="level-stats-bar">
                             <div class="level-stats-chips">
                                 <div class="level-stat-pill stat-total">
-                                    <span class="lvl-num">Active Pool:</span>
-                                    <strong>Pool #{{ $poolNo }}</strong>
+                                    <span class="lvl-num">{{ $poolCode }} Reward:</span>
+                                    <strong>$ {{ number_format($poolConfig['reward'], 0) }}</strong>
                                 </div>
                                 <div class="level-stat-pill">
-                                    <span>Visible Members:</span>
-                                    <strong>{{ $totalVisibleMembers ?? 0 }}</strong>
+                                    <span>Queue #:</span>
+                                    <strong>{{ $tree ? '#' . $tree->queue_no : '-' }}</strong>
                                 </div>
                                 <div class="level-stat-pill">
-                                    <span>Tree Depth:</span>
-                                    <strong>{{ $maxLevel ?? 0 }} {{ ($maxLevel ?? 0) === 1 ? 'Level' : 'Levels' }}</strong>
+                                    <span>Placed Under:</span>
+                                    <strong>{{ $tree && $tree->parent_memberid ? ($tree->parent_memberid . ' (Slot #' . $tree->slot_no . ')') : ($tree ? 'Top of Queue' : '-') }}</strong>
+                                </div>
+                                <div class="level-stat-pill">
+                                    <span>Slots Filled:</span>
+                                    <strong>{{ $filledCount ?? 0 }} / {{ $poolConfig['required'] }}</strong>
+                                </div>
+                                <div class="level-stat-pill stat-total">
+                                    <span class="lvl-num">IDs Needed (My Batch):</span>
+                                    <strong>{{ $tree ? ($tree->status === 'Qualified' ? 'Completed' : ($directIdsRequired . ' IDs')) : '-' }}</strong>
+                                </div>
+                                <div class="level-stat-pill stat-total">
+                                    <span class="lvl-num">Queue IDs Needed to Complete:</span>
+                                    <strong>{{ $tree ? ($tree->status === 'Qualified' ? 'Completed' : ($queueIdsRequired . ' IDs')) : '-' }}</strong>
+                                </div>
+                                <div class="level-stat-pill">
+                                    <span>Total in {{ $poolCode }}:</span>
+                                    <strong>{{ $totalInPool ?? 0 }}</strong>
                                 </div>
                             </div>
 
@@ -98,10 +114,10 @@
                                 <button type="button" class="level-tool-btn" id="treeResetZoom" title="Reset Zoom">
                                     <i class="fe fe-refresh-cw"></i>
                                 </button>
-                                <button type="button" class="level-tool-btn" id="treeExpandAll" title="Expand All Branches">
+                                <button type="button" class="level-tool-btn" id="treeExpandAll" title="Expand Batch">
                                     <i class="fe fe-maximize-2"></i>
                                 </button>
-                                <button type="button" class="level-tool-btn" id="treeCollapseAll" title="Collapse All Branches">
+                                <button type="button" class="level-tool-btn" id="treeCollapseAll" title="Collapse Batch">
                                     <i class="fe fe-minimize-2"></i>
                                 </button>
                             </div>
@@ -112,15 +128,21 @@
                             <div class="level-tree-canvas" id="levelTreeCanvas">
                                 @if (!empty($tree))
                                     <ul class="level-tree-root-list">
-                                        @include('member.pool.partials.pool-tree-node', ['node' => $tree, 'poolNo' => $poolNo])
+                                        @include('member.pool.partials.pool-tree-node', ['node' => $tree, 'poolCode' => $poolCode])
                                     </ul>
                                 @else
                                     <div class="level-empty-state">
                                         <div class="level-empty-icon">
                                             <i class="fe fe-layers"></i>
                                         </div>
-                                        <h5>No Pool #{{ $poolNo }} Entry Found</h5>
-                                        <p>No placement record exists in Pool #{{ $poolNo }} for this member yet.</p>
+                                        <h5>No Entry in {{ $poolCode }} Pool Yet</h5>
+                                        <p>
+                                            @if ($poolCode === 'V1')
+                                                V1 Pool entry happens automatically when a member account becomes Active.
+                                            @else
+                                                Members enter {{ $poolCode }} automatically after qualifying the previous pool.
+                                            @endif
+                                        </p>
                                     </div>
                                 @endif
                             </div>
@@ -143,8 +165,8 @@
             </div>
             <div class="popup-user-meta">
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <span class="level-tag" id="popLevelTag">POOL</span>
-                    <span class="level-node-status" id="popStatus">Active</span>
+                    <span class="level-tag" id="popLevelTag">V1</span>
+                    <span class="level-node-status" id="popStatus">Waiting</span>
                 </div>
                 <h5 class="popup-name" id="popName">Member Name</h5>
                 <span class="popup-id" id="popId">QRB123456</span>
@@ -153,32 +175,36 @@
         <div class="level-popup-body">
             <div class="popup-row">
                 <span class="popup-label">Pool</span>
-                <span class="popup-value" id="popPool">Pool #1</span>
+                <span class="popup-value" id="popPool">V1 Pool ($ 10)</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Queue Position</span>
+                <span class="popup-value" id="popQueue">#1</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Placed Under</span>
+                <span class="popup-value" id="popParent">Top of Queue</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Slots Progress</span>
+                <span class="popup-value" id="popProgress">0 / 5 IDs</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">IDs Required</span>
+                <span class="popup-value" id="popRequired">5 IDs</span>
             </div>
             <div class="popup-row">
                 <span class="popup-label">Sponsor ID</span>
                 <span class="popup-value" id="popSponsor">-</span>
             </div>
             <div class="popup-row">
-                <span class="popup-label">Pool Parent</span>
-                <span class="popup-value" id="popParent">Root</span>
-            </div>
-            <div class="popup-row">
-                <span class="popup-label">Position</span>
-                <span class="popup-value" id="popPosition">Root</span>
-            </div>
-            <div class="popup-row">
                 <span class="popup-label">Package</span>
                 <span class="popup-value" id="popPackage">$ 0.00</span>
-            </div>
-            <div class="popup-row">
-                <span class="popup-label">DAO Package</span>
-                <span class="popup-value" id="popDaoPackage">$ 0.00</span>
             </div>
         </div>
         <div class="level-popup-footer">
             <a href="#" class="popup-tree-btn" id="popViewTreeBtn">
-                <i class="fe fe-git-pull-request me-1"></i> View Pool Tree
+                <i class="fe fe-layers me-1"></i> View {{ $poolCode }} Slots
             </a>
         </div>
     </div>
@@ -198,11 +224,12 @@
                 const popName = document.getElementById('popName');
                 const popId = document.getElementById('popId');
                 const popPool = document.getElementById('popPool');
-                const popSponsor = document.getElementById('popSponsor');
+                const popQueue = document.getElementById('popQueue');
                 const popParent = document.getElementById('popParent');
-                const popPosition = document.getElementById('popPosition');
+                const popProgress = document.getElementById('popProgress');
+                const popRequired = document.getElementById('popRequired');
+                const popSponsor = document.getElementById('popSponsor');
                 const popPackage = document.getElementById('popPackage');
-                const popDaoPackage = document.getElementById('popDaoPackage');
                 const popViewTreeBtn = document.getElementById('popViewTreeBtn');
 
                 let activeCard = null;
@@ -246,7 +273,7 @@
                 if (btnCollapseAll) {
                     btnCollapseAll.addEventListener('click', () => {
                         document.querySelectorAll('.level-tree-node-item.has-children').forEach(n => {
-                            if (!n.classList.contains('is-root-node')) n.classList.add('is-collapsed');
+                            if (n.classList.contains('is-root-node')) n.classList.add('is-collapsed');
                         });
                         hidePopup();
                     });
@@ -268,21 +295,22 @@
                     const d = card.dataset;
                     if (popAvatar) popAvatar.src = d.avatar || '{{ asset('uploads/avatar.jpg') }}';
                     if (popLevelTag) {
-                        popLevelTag.textContent = d.level || 'POOL';
+                        popLevelTag.textContent = d.level || 'V1';
                         popLevelTag.className = 'level-tag ' + (d.levelClass || '');
                     }
                     if (popStatus) {
-                        popStatus.textContent = d.status || 'Active';
+                        popStatus.textContent = d.status || 'Waiting';
                         popStatus.className = 'level-node-status ' + (d.statusClass || '');
                     }
                     if (popName) popName.textContent = d.name || 'Member';
                     if (popId) popId.textContent = d.memberId || '';
-                    if (popPool) popPool.textContent = d.pool || 'Pool #1';
+                    if (popPool) popPool.textContent = d.pool || 'V1 Pool';
+                    if (popQueue) popQueue.textContent = d.queue || '#1';
+                    if (popParent) popParent.textContent = d.parent || 'Top of Queue';
+                    if (popProgress) popProgress.textContent = d.progress || '0 / 5 IDs';
+                    if (popRequired) popRequired.textContent = d.required || '-';
                     if (popSponsor) popSponsor.textContent = d.sponsor || '-';
-                    if (popParent) popParent.textContent = d.parent || 'Root';
-                    if (popPosition) popPosition.textContent = d.position || 'Root';
                     if (popPackage) popPackage.textContent = d.package || '$ 0.00';
-                    if (popDaoPackage) popDaoPackage.textContent = d.daopackage || '$ 0.00';
                     if (popViewTreeBtn) popViewTreeBtn.href = d.viewUrl || '#';
 
                     updatePopupPosition(card);

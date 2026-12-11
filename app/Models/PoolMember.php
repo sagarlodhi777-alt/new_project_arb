@@ -12,14 +12,20 @@ class PoolMember extends Model
     protected $table = 'pool_members';
 
     protected $fillable = [
-        'pool_no',
+        'pool_code',
+        'queue_no',
         'memberid',
-        'sponsorid',
+        'parent_pool_id',
         'parent_memberid',
-        'left_id',
-        'right_id',
-        'position',
-        'level',
+        'slot_no',
+        'required_slots',
+        'filled_slots',
+        'reward_amount',
         'status',
+        'qualified_at',
+    ];
+
+    protected $casts = [
+        'qualified_at' => 'datetime',
     ];
 }

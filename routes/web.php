@@ -253,8 +253,8 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::post('/searchGenelogy', [LevelsController::class, 'searchGenelogy'])->name('searchGenelogy');
 
   // Pool section
-  Route::get('/pool/genealogy/{poolNo?}', [LevelsController::class, 'poolGenealogy']);
-  Route::get('/pool/view-genealogy/{poolNo}/{id}', [LevelsController::class, 'viewPoolGenealogy']);
+  Route::get('/pool/genealogy/{poolCode?}', [LevelsController::class, 'poolGenealogy']);
+  Route::get('/pool/view-genealogy/{poolCode}/{id}', [LevelsController::class, 'viewPoolGenealogy']);
   Route::post('/pool/search', [LevelsController::class, 'searchPoolGenealogy'])->name('searchPoolGenealogy');
   Route::get('/levels/direct-members', [LevelsController::class, 'directMembers']);
   Route::get('/levels/level-members-table', [LevelsController::class, 'lelMemTable']);

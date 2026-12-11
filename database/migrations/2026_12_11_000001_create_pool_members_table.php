@@ -14,18 +14,21 @@ return new class extends Migration
         if (!Schema::hasTable('pool_members')) {
             Schema::create('pool_members', function (Blueprint $table) {
                 $table->id();
-                $table->unsignedTinyInteger('pool_no')->default(1)->index();
+                $table->string('pool_code', 10)->default('V1')->index();
+                $table->unsignedBigInteger('queue_no');
                 $table->string('memberid')->index();
-                $table->string('sponsorid')->nullable();
+                $table->unsignedBigInteger('parent_pool_id')->nullable()->index();
                 $table->string('parent_memberid')->nullable()->index();
-                $table->string('left_id', 50)->nullable();
-                $table->string('right_id', 50)->nullable();
-                $table->string('position', 20)->nullable();
-                $table->unsignedInteger('level')->default(0);
-                $table->string('status', 30)->default('Active');
+                $table->unsignedTinyInteger('slot_no')->nullable();
+                $table->unsignedTinyInteger('required_slots')->default(5);
+                $table->unsignedTinyInteger('filled_slots')->default(0);
+                $table->decimal('reward_amount', 10, 2)->default(10.00);
+                $table->string('status', 30)->default('Waiting');
+                $table->timestamp('qualified_at')->nullable();
                 $table->timestamps();
 
-                $table->unique(['pool_no', 'memberid']);
+                $table->unique(['pool_code', 'memberid']);
+                $table->unique(['pool_code', 'queue_no']);
             });
         }
     }

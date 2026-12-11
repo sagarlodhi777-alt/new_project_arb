@@ -1553,7 +1553,7 @@ body.member-auth-shell--created .member-auth-secondary {
     --electric-filter: url(#member-wave-color);
     position: relative;
     width: 100%;
-    min-height: 210px;
+    min-height: 220px;
     padding: 2px;
     border-radius: 1.5rem;
     isolation: isolate;
@@ -1600,7 +1600,7 @@ body.member-auth-shell--created .member-auth-secondary {
 
 .member-electric-card__core {
     width: 100%;
-    height: 206px;
+    height: 216px;
     border-radius: 1.5rem;
     border: 2px solid var(--electric-border-color);
     filter: var(--electric-filter);
@@ -1647,13 +1647,13 @@ body.member-auth-shell--created .member-auth-secondary {
 
 .member-electric-card__top,
 .member-electric-card__bottom {
-    padding: clamp(18px, 4vw, 30px);
+    padding: clamp(16px, 3vw, 26px);
 }
 
 .member-electric-card__top {
     display: flex;
     flex-direction: column;
-    gap: .75rem;
+    gap: .55rem;
 }
 
 .member-electric-card__bottom {
@@ -1681,8 +1681,8 @@ body.member-auth-shell--created .member-auth-secondary {
     margin: auto 0 0;
     color: #f8f8f8;
     font-family: "Space Grotesk", sans-serif;
-    font-size: clamp(1rem, 2.8vw, 1.35rem);
-    line-height: 1.1;
+    font-size: clamp(1.02rem, 2.5vw, 1.32rem);
+    line-height: 1.2;
 }
 
 .member-electric-card__divider {
@@ -2300,7 +2300,6 @@ body.member-auth-shell--created .member-auth-secondary {
 
 .member-dashboard-section--stats .row {
     align-items: stretch;
-    margin-top: 0 !important;
     margin-bottom: 0;
 }
 
@@ -2311,7 +2310,6 @@ body.member-auth-shell--created .member-auth-secondary {
 .member-dashboard-section--stats .row > [class*="col-"] {
     display: flex !important;
     align-items: stretch !important;
-    margin-top: 0 !important;
 }
 
 .member-dashboard-section--stats .custom-card {
