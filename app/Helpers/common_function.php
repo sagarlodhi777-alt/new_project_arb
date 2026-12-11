@@ -79,14 +79,20 @@ function checkForwarded($memberid, $side)
 
 function capping($memberid)
 {
-    $var = MemberDetail::where('memberid', $memberid)->first();
+    $var = MemberDetail::where('masterid', $memberid)->first();
+    if (!$var) {
+        return 0;
+    }
+
     $biz = $var['self_biz'];
+    $dao_sum = PackageDetail::where('memberid', $memberid)
+        ->get()
+        ->sum('package_amount');
 
-    if ($var['dao_status'] == 1) {
-        $cap = $biz * 4;
-
+    if ($var['dao_status'] == 0) {
+        $cap = $biz * 3;
     } else {
-        $cap = 1250 * 3;
+        $cap = $dao_sum * 4;
     }
 
     return $cap;
@@ -94,7 +100,7 @@ function capping($memberid)
 
 function Income3xachieved($memberid)
 {
-    $var = MemberDetail::where([['memberid', $memberid], ['status', '!=', 'Temp']])->first();
+    $var = MemberDetail::where([['masterid', $memberid], ['status', '!=', 'Temp']])->first();
     if ($var) {
         $date = $var['activated_at'];
         $binary = BinaryIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
