@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MemberDetail;
 use App\Models\PoolMember;
 use App\Models\UplineMember;
+use App\Services\PoolService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -249,51 +250,31 @@ class LevelsController extends Controller
         return view('member.team.total-team-members')->with($result);
     }
 
-    public function poolGenealogy($poolNo = 1)
+    public function poolGenealogy($poolCode = 'V1')
     {
-        $poolNo = max(1, (int) $poolNo);
+        $poolCode = $this->normalizePoolCode($poolCode);
         $memberid = session('MEMBER_ID');
-        $result['data'] = MemberDetail::where('memberid', $memberid)->first();
-        $result['poolNo'] = $poolNo;
-        $result['pools'] = $this->availablePools($poolNo);
 
-        $poolData = $this->buildPoolGenealogy($memberid, $poolNo);
-        $result['tree'] = $poolData['tree'];
-        $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
-        $result['totalVisibleMembers'] = $poolData['totalVisibleMembers'];
-        $result['maxLevel'] = $poolData['maxLevel'];
-        $result['is_root_view'] = true;
-
-        return view('member.pool.genealogy')->with($result);
+        return $this->renderPoolView($memberid, $poolCode, $memberid);
     }
 
-    public function viewPoolGenealogy($poolNo, $did)
+    public function viewPoolGenealogy($poolCode, $did)
     {
-        $poolNo = max(1, (int) $poolNo);
+        $poolCode = $this->normalizePoolCode($poolCode);
         $loggedInMemberId = session('MEMBER_ID');
-        $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
-        $result['poolNo'] = $poolNo;
-        $result['pools'] = $this->availablePools($poolNo);
 
         $targetPool = Schema::hasTable('pool_members')
             ? (is_numeric($did)
-                ? PoolMember::where('pool_no', $poolNo)->find($did)
-                : PoolMember::where('pool_no', $poolNo)->where('memberid', strtoupper(trim($did)))->first())
+                ? PoolMember::where('pool_code', $poolCode)->find($did)
+                : PoolMember::where('pool_code', $poolCode)->where('memberid', strtoupper(trim($did)))->first())
             : null;
 
         if (!$targetPool) {
-            session()->flash('failedMsg', 'Pool member not found in Pool #' . $poolNo);
-            return redirect()->to('/member/pool/genealogy/' . $poolNo);
+            session()->flash('failedMsg', 'Pool member not found in ' . $poolCode . ' Pool.');
+            return redirect()->to('/member/pool/genealogy/' . $poolCode);
         }
 
-        $poolData = $this->buildPoolGenealogy($targetPool->memberid, $poolNo);
-        $result['tree'] = $poolData['tree'];
-        $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
-        $result['totalVisibleMembers'] = $poolData['totalVisibleMembers'];
-        $result['maxLevel'] = $poolData['maxLevel'];
-        $result['is_root_view'] = ($targetPool->memberid === $loggedInMemberId);
-
-        return view('member.pool.genealogy')->with($result);
+        return $this->renderPoolView($targetPool->memberid, $poolCode, $loggedInMemberId);
     }
 
     public function searchPoolGenealogy(Request $request)
@@ -302,190 +283,159 @@ class LevelsController extends Controller
             'searchid' => 'required',
         ]);
 
-        $poolNo = max(1, (int) $request->post('pool_no', 1));
+        $poolCode = $this->normalizePoolCode($request->post('pool_code', 'V1'));
         $loggedInMemberId = session('MEMBER_ID');
         $searchid = strtoupper(trim($request->post('searchid')));
 
-        $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
-        $result['poolNo'] = $poolNo;
-        $result['pools'] = $this->availablePools($poolNo);
-
         $targetPool = Schema::hasTable('pool_members')
-            ? PoolMember::where('pool_no', $poolNo)->where('memberid', $searchid)->first()
+            ? PoolMember::where('pool_code', $poolCode)->where('memberid', $searchid)->first()
             : null;
 
         if (!$targetPool) {
-            session()->flash('searchMsg', 'Member ID ' . $searchid . ' was not found in Pool #' . $poolNo);
-            return redirect()->to('/member/pool/genealogy/' . $poolNo);
+            session()->flash('searchMsg', 'Member ID ' . $searchid . ' was not found in ' . $poolCode . ' Pool.');
+            return redirect()->to('/member/pool/genealogy/' . $poolCode);
         }
 
-        $poolData = $this->buildPoolGenealogy($targetPool->memberid, $poolNo);
+        return $this->renderPoolView($targetPool->memberid, $poolCode, $loggedInMemberId);
+    }
+
+    private function renderPoolView(?string $targetMemberId, string $poolCode, ?string $loggedInMemberId)
+    {
+        $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
+        $result['poolCode'] = $poolCode;
+        $result['pools'] = PoolService::POOLS;
+        $result['poolConfig'] = PoolService::POOLS[$poolCode];
+
+        $poolData = $this->buildPoolGenealogy($targetMemberId, $poolCode);
         $result['tree'] = $poolData['tree'];
         $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
-        $result['totalVisibleMembers'] = $poolData['totalVisibleMembers'];
-        $result['maxLevel'] = $poolData['maxLevel'];
-        $result['is_root_view'] = ($targetPool->memberid === $loggedInMemberId);
+        $result['filledCount'] = $poolData['filledCount'];
+        $result['totalInPool'] = $poolData['totalInPool'];
+        $result['directIdsRequired'] = $poolData['directIdsRequired'];
+        $result['queueIdsRequired'] = $poolData['queueIdsRequired'];
+        $result['is_root_view'] = ($targetMemberId === $loggedInMemberId);
 
         return view('member.pool.genealogy')->with($result);
     }
 
-    private function availablePools(int $currentPool): array
+    private function normalizePoolCode($poolCode): string
     {
-        $pools = range(1, 5);
-        if (Schema::hasTable('pool_members')) {
-            $dbPools = PoolMember::select('pool_no')->distinct()->pluck('pool_no')->map(fn ($v) => (int) $v)->all();
-            $pools = array_values(array_unique(array_merge($pools, $dbPools, [$currentPool])));
-            sort($pools);
+        $raw = strtoupper(trim((string) $poolCode));
+        if (in_array($raw, ['1', '2', '3', '4'], true)) {
+            $raw = 'V' . $raw;
         }
-        return $pools;
+        return array_key_exists($raw, PoolService::POOLS) ? $raw : 'V1';
     }
 
     /**
-     * Build pool tree for a given pool number starting from $rootMemberId.
+     * Build single-leg FIFO batch pool view (Root ID + its required 5/4/3/2 batch slots).
      */
-    private function buildPoolGenealogy(?string $rootMemberId, int $poolNo, int $maxDepth = 3): array
+    private function buildPoolGenealogy(?string $rootMemberId, string $poolCode): array
     {
+        $config = PoolService::POOLS[$poolCode];
+        $required = (int) $config['required'];
+
         if (empty($rootMemberId) || !Schema::hasTable('pool_members')) {
             return [
                 'tree' => null,
                 'rootDetail' => null,
-                'totalVisibleMembers' => 0,
-                'maxLevel' => 0,
+                'filledCount' => 0,
+                'totalInPool' => 0,
+                'directIdsRequired' => 0,
+                'queueIdsRequired' => 0,
             ];
         }
 
-        $rootPool = PoolMember::where('pool_no', $poolNo)->where('memberid', $rootMemberId)->first();
+        $totalInPool = PoolMember::where('pool_code', $poolCode)->count();
+        $rootPool = PoolMember::where('pool_code', $poolCode)->where('memberid', $rootMemberId)->first();
+
         if (!$rootPool) {
             return [
                 'tree' => null,
                 'rootDetail' => null,
-                'totalVisibleMembers' => 0,
-                'maxLevel' => 0,
+                'filledCount' => 0,
+                'totalInPool' => $totalInPool,
+                'directIdsRequired' => 0,
+                'queueIdsRequired' => 0,
             ];
         }
 
-        $poolById = [$rootPool->memberid => $rootPool];
-        $childrenByParent = [];
-        $frontier = [$rootPool];
-        $loadedIds = [$rootPool->memberid => true];
+        $children = PoolMember::where('pool_code', $poolCode)
+            ->where('parent_pool_id', $rootPool->id)
+            ->orderBy('slot_no')
+            ->get();
 
-        for ($depth = 0; $depth < $maxDepth && !empty($frontier); $depth++) {
-            $explicitChildIds = [];
-            $parentIds = [];
+        $maxVisibleQueue = max((int) $rootPool->queue_no, (int) ($children->max('queue_no') ?? 0));
+        $waitingRows = PoolMember::where('pool_code', $poolCode)
+            ->where('status', 'Waiting')
+            ->where('queue_no', '<=', $maxVisibleQueue)
+            ->orderBy('queue_no')
+            ->get(['queue_no', 'required_slots', 'filled_slots']);
 
-            foreach ($frontier as $node) {
-                $parentIds[] = $node->memberid;
-                if (!empty($node->left_id) && !isset($loadedIds[$node->left_id])) {
-                    $explicitChildIds[] = $node->left_id;
-                }
-                if (!empty($node->right_id) && !isset($loadedIds[$node->right_id])) {
-                    $explicitChildIds[] = $node->right_id;
-                }
-            }
-
-            $explicitChildIds = array_values(array_unique($explicitChildIds));
-            $parentIds = array_values(array_unique($parentIds));
-
-            $fetched = collect();
-            if (!empty($explicitChildIds)) {
-                $fetched = $fetched->merge(
-                    PoolMember::where('pool_no', $poolNo)->whereIn('memberid', $explicitChildIds)->get()
-                );
-            }
-            if (!empty($parentIds)) {
-                $fetched = $fetched->merge(
-                    PoolMember::where('pool_no', $poolNo)->whereIn('parent_memberid', $parentIds)->get()
-                );
-            }
-
-            $nextFrontier = [];
-            foreach ($fetched as $child) {
-                $poolById[$child->memberid] ??= $child;
-                if (!empty($child->parent_memberid) && in_array($child->position, ['Left', 'Right'], true)) {
-                    $childrenByParent[$child->parent_memberid][$child->position] ??= $child;
-                }
-                if (!isset($loadedIds[$child->memberid])) {
-                    $loadedIds[$child->memberid] = true;
-                    $nextFrontier[] = $child;
-                }
-            }
-
-            $frontier = $nextFrontier;
+        $childrenBySlot = [];
+        $memberIds = [$rootPool->memberid];
+        foreach ($children as $child) {
+            $childrenBySlot[(int) $child->slot_no] = $child;
+            $memberIds[] = $child->memberid;
         }
 
-        $memberDetails = MemberDetail::whereIn('memberid', array_keys($poolById))->get()->keyBy('memberid');
-        foreach ($poolById as $mid => $poolRow) {
-            $detail = $memberDetails->get($mid);
-            $poolRow->member_name = $detail->name ?? 'Member';
-            $poolRow->profile_image = $detail->profile_image ?? null;
-            $poolRow->package = $detail->package ?? 0;
-            $poolRow->dao_package = $detail->dao_package ?? 0;
-        }
+        $memberDetails = MemberDetail::whereIn('memberid', array_values(array_unique($memberIds)))
+            ->get()
+            ->keyBy('memberid');
 
-        $visited = [$rootPool->memberid => true];
-        $stats = ['members' => 1, 'maxDepth' => 0];
+        $attachMeta = function (PoolMember $row) use ($memberDetails, $waitingRows) {
+            $detail = $memberDetails->get($row->memberid);
+            $row->member_name = $detail->name ?? 'Member';
+            $row->profile_image = $detail->profile_image ?? null;
+            $row->sponsorid = $detail->sponsorid ?? '-';
+            $row->package = $detail->package ?? 0;
+            $row->dao_package = $detail->dao_package ?? 0;
+            $row->is_empty = false;
+
+            $directLeft = ($row->status === 'Qualified') ? 0 : max(0, (int) $row->required_slots - (int) $row->filled_slots);
+            $queueLeft = 0;
+            if ($directLeft > 0) {
+                foreach ($waitingRows as $w) {
+                    if ((int) $w->queue_no <= (int) $row->queue_no) {
+                        $queueLeft += max(0, (int) $w->required_slots - (int) $w->filled_slots);
+                    }
+                }
+            }
+            $row->direct_ids_needed = $directLeft;
+            $row->queue_ids_needed = $queueLeft;
+        };
+
+        $attachMeta($rootPool);
         $rootPool->level = 0;
-        $rootPool->leg = 'Pool Root';
-        $rootPool->is_empty = false;
-
-        $this->attachPoolChildren($rootPool, $poolById, $childrenByParent, $visited, 0, $maxDepth, $stats);
-
-        return [
-            'tree' => $rootPool,
-            'rootDetail' => $memberDetails->get($rootPool->memberid),
-            'totalVisibleMembers' => $stats['members'],
-            'maxLevel' => $stats['maxDepth'],
-        ];
-    }
-
-    private function attachPoolChildren(
-        PoolMember $parent,
-        array &$poolById,
-        array &$childrenByParent,
-        array &$visited,
-        int $depth,
-        int $maxDepth,
-        array &$stats
-    ): void {
-        if ($depth >= $maxDepth) {
-            $parent->children = [];
-            $parent->children_count = 0;
-            return;
-        }
 
         $slots = [];
-        foreach (['Left' => 'left_id', 'Right' => 'right_id'] as $side => $column) {
-            $childId = $parent->{$column} ?? null;
-            $child = null;
-
-            if (!empty($childId) && isset($poolById[$childId])) {
-                $child = $poolById[$childId];
-            } elseif (isset($childrenByParent[$parent->memberid][$side])) {
-                $child = $childrenByParent[$parent->memberid][$side];
-            }
-
-            if ($child && !isset($visited[$child->memberid])) {
-                $visited[$child->memberid] = true;
-                $child->level = $depth + 1;
-                $child->leg = $side;
-                $child->is_empty = false;
-                $stats['members']++;
-                $stats['maxDepth'] = max($stats['maxDepth'], $depth + 1);
-
-                $this->attachPoolChildren($child, $poolById, $childrenByParent, $visited, $depth + 1, $maxDepth, $stats);
+        for ($slotNo = 1; $slotNo <= $required; $slotNo++) {
+            if (isset($childrenBySlot[$slotNo])) {
+                $child = $childrenBySlot[$slotNo];
+                $attachMeta($child);
+                $child->level = 1;
+                $child->children = [];
                 $slots[] = $child;
             } else {
                 $slots[] = (object) [
                     'is_empty' => true,
-                    'leg' => $side,
-                    'level' => $depth + 1,
-                    'parent_memberid' => $parent->memberid,
+                    'slot_no' => $slotNo,
+                    'parent_memberid' => $rootPool->memberid,
                     'children' => [],
                 ];
             }
         }
 
-        $parent->children = $slots;
-        $parent->children_count = 2;
+        $rootPool->children = $slots;
+        $rootPool->children_count = count($slots);
+
+        return [
+            'tree' => $rootPool,
+            'rootDetail' => $memberDetails->get($rootPool->memberid),
+            'filledCount' => $children->count(),
+            'totalInPool' => $totalInPool,
+            'directIdsRequired' => $rootPool->direct_ids_needed,
+            'queueIdsRequired' => $rootPool->queue_ids_needed,
+        ];
     }
 }
