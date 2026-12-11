@@ -133,6 +133,7 @@ class PackageService
         if ($isFirstActivation) {
             updateDownline($sponsorid);
             updateUpline($sponsorid, $memberid);
+            app(PoolService::class)->enterV1Pool($memberid);
         }
         team_invest_update($sponsorid, $amount);
 

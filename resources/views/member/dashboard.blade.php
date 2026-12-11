@@ -5,6 +5,7 @@
         $memberCode = data_get($data, 'memberid');
         $leftReferralUrl = url('/member/register/' . $memberCode . '/Left');
         $rightReferralUrl = url('/member/register/' . $memberCode . '/Right');
+        $poolSummary = memberPoolDashboardSummary($memberCode);
     @endphp
     <style>
         .wave-container {
@@ -257,12 +258,16 @@
                                 <strong>${{ number_format($data['p2p_wallet'], 2) }}</strong>
                             </div>
                         </div>
-                        <div class="mt-3">
+                        <div class="d-flex flex-wrap gap-2 mt-3">
                             <span class="member-pill"><i class="ti ti-award"></i> Rank: {{ $data->rank }}</span>
                             <span class="member-pill"><i class="ti ti-shield-check"></i> Status:
                                 {{ $data['status'] }}</span>
                             <span class="member-pill"><i class="ti ti-chart-candle"></i> Investment:
                                 $ {{ number_format($data['self_biz'], 2) }}</span>
+                            <span class="member-pill"><i class="ti ti-coin"></i> DAO:
+                                $ {{ number_format((float) ($data['dao_package'] ?? 0), 2) }}</span>
+                            <span class="member-pill"><i class="ti ti-layers-intersect"></i> Pool:
+                                {{ $poolSummary ? ($poolSummary['pool_code'] . ' (' . $poolSummary['filled_slots'] . '/' . $poolSummary['required_slots'] . ')') : 'Not Joined' }}</span>
                         </div>
                     </div>
                     <div class="col-xl-5">
@@ -398,7 +403,7 @@
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-6 col-xl-4 d-flex">
+                    <div class="col-12 col-md-12 col-xl-4 d-flex">
                         <div class="card custom-card h-100 w-100 mb-0">
                             <div class="top-left"></div>
                             <div class="bottom-left"></div>
@@ -435,7 +440,7 @@
             <!-- End:: row-1 -->
             <section class="member-dashboard-section member-dashboard-section--stats mb-4">
                  <div class="row g-3">
-                    <div class="col-12 col-md-6 col-xl-6 d-flex mt-3">
+                    <div class="col-12 col-md-6 d-flex">
                         <div class="card custom-card h-100 w-100 mb-0">
                             <div class="top-left"></div>
                             <div class="bottom-left"></div>
@@ -468,8 +473,8 @@
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-6 col-xl-6 d-flex ">
-                        <div class="card custom-card h-100 w-100 mb-0 mt-3">
+                    <div class="col-12 col-md-6 d-flex">
+                        <div class="card custom-card h-100 w-100 mb-0">
                             <div class="top-left"></div>
                             <div class="bottom-left"></div>
                             <div class="bottom-right"></div>
@@ -499,6 +504,98 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 d-flex">
+                        <div class="card custom-card h-100 w-100 mb-0">
+                            <div class="top-left"></div>
+                            <div class="bottom-left"></div>
+                            <div class="bottom-right"></div>
+                            <div class="top-right"></div>
+                            <div class="card-body d-flex align-items-center">
+                                <div class="d-flex align-items-center w-100">
+                                    <div class="me-3 lh-1 flex-shrink-0">
+                                        <span class="avatar avatar-lg bg-warning-transparent text-warning">
+                                            <i class="ti ti-coin fs-4"></i>
+                                        </span>
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1 flex-wrap">
+                                            <p class="mb-0">DAO Activation</p>
+                                            <span class="badge {{ (float) ($data['dao_package'] ?? 0) > 0 ? 'bg-success-transparent text-success' : 'bg-secondary-transparent text-muted' }}">
+                                                {{ (float) ($data['dao_package'] ?? 0) > 0 ? 'Active' : 'Not Active' }}
+                                            </span>
+                                        </div>
+                                        <h5 class="fw-semibold mb-0 text-truncate">$ {{ number_format((float) ($data['dao_package'] ?? 0), 2) }}</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 d-flex">
+                        <div class="card custom-card h-100 w-100 mb-0">
+                            <div class="top-left"></div>
+                            <div class="bottom-left"></div>
+                            <div class="bottom-right"></div>
+                            <div class="top-right"></div>
+                            <div class="card-body d-flex align-items-center">
+                                <div class="d-flex align-items-center w-100">
+                                    <div class="me-3 lh-1 flex-shrink-0">
+                                        <span class="avatar avatar-lg bg-info-transparent text-info">
+                                            <i class="ti ti-users fs-4"></i>
+                                        </span>
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <p class="mb-1">DAO Team Biz</p>
+                                        <h5 class="fw-semibold mb-0 text-truncate">$ {{ number_format(max(0, (float) ($data['dao_team_biz'] ?? 0) - (float) ($data['dao_self_biz'] ?? 0)), 2) }}</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 d-flex">
+                        <a href="{{ url('/member/pool/genealogy') }}" class="card custom-card h-100 w-100 mb-0 text-decoration-none">
+                            <div class="top-left"></div>
+                            <div class="bottom-left"></div>
+                            <div class="bottom-right"></div>
+                            <div class="top-right"></div>
+                            <div class="card-body d-flex align-items-center">
+                                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 w-100">
+                                    <div class="d-flex align-items-center min-w-0">
+                                        <div class="me-3 lh-1 flex-shrink-0">
+                                            <span class="avatar avatar-lg bg-success-transparent text-success">
+                                                <i class="ti ti-layers-intersect fs-4"></i>
+                                            </span>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="mb-1">Pool Status</p>
+                                            @if ($poolSummary)
+                                                <h5 class="fw-semibold mb-0">{{ $poolSummary['pool_code'] }} Pool · {{ $poolSummary['filled_slots'] }}/{{ $poolSummary['required_slots'] }} IDs</h5>
+                                            @else
+                                                <h5 class="fw-semibold mb-0">Not Joined</h5>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        @if ($poolSummary)
+                                            <span class="member-pill">
+                                                <i class="ti ti-list-numbers"></i>
+                                                Queue #{{ $poolSummary['queue_no'] }} · {{ $poolSummary['status'] === 'Qualified' ? 'Qualified' : ($poolSummary['queue_ids_needed'] . ' IDs Needed') }}
+                                            </span>
+                                        @else
+                                            <span class="member-pill">
+                                                <i class="ti ti-sparkles"></i> Activate account to enter V1 Pool
+                                            </span>
+                                        @endif
+                                        <span class="member-pill">
+                                            Pool Tree <i class="ti ti-arrow-up-right"></i>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
                     </div>
                 </div>
             </section>
@@ -576,8 +673,8 @@
             </section>
             <!-- END:: Capping Meter Section -->
             <section class="member-dashboard-section member-dashboard-section--performance">
-                <div class="row g-3">
-                    <div class="col-12 col-md-12 col-xl-12 d-flex">
+                <div class="row g-4">
+                    <div class="col-12 col-md-6 col-xl-6 d-flex">
                         <article class="member-electric-card" data-variant="red">
                             <div class="member-electric-card__inner">
                                 <div class="member-electric-card__border">
@@ -612,12 +709,55 @@
                             <div class="member-electric-card__content">
                                 <div class="member-electric-card__top">
                                     <span class="member-electric-card__tag">Income</span>
-                                    <h3 class="member-electric-card__title">Direct Income</h3>
+                                    <h3 class="member-electric-card__title">Global Single Leg Income</h3>
                                 </div>
                                 <hr class="member-electric-card__divider">
                                 <div class="member-electric-card__bottom">
-                                    <p class="member-electric-card__value">$ {{ number_format(totalDirectIncome($data['memberid']), 2) }}
-                                    </p>
+                                    <p class="member-electric-card__value">$ {{ number_format(totalGlobalSingleLegIncome($data['memberid']), 2) }}</p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-6 d-flex">
+                        <article class="member-electric-card" data-variant="blue">
+                            <div class="member-electric-card__inner">
+                                <div class="member-electric-card__border">
+                                    <div class="member-electric-card__core"></div>
+                                </div>
+                                <div class="member-electric-card__glow member-electric-card__glow--1"></div>
+                                <div class="member-electric-card__glow member-electric-card__glow--2"></div>
+                            </div>
+                            <div class="member-electric-card__backdrop"></div>
+                            <div class="member-electric-card__content">
+                                <div class="member-electric-card__top">
+                                    <span class="member-electric-card__tag">Income</span>
+                                    <h3 class="member-electric-card__title">Binary Income</h3>
+                                </div>
+                                <hr class="member-electric-card__divider">
+                                <div class="member-electric-card__bottom">
+                                    <p class="member-electric-card__value">$ {{ number_format(totalBinaryIncome($data['memberid']), 2) }}</p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-6 d-flex">
+                        <article class="member-electric-card" data-variant="gold">
+                            <div class="member-electric-card__inner">
+                                <div class="member-electric-card__border">
+                                    <div class="member-electric-card__core"></div>
+                                </div>
+                                <div class="member-electric-card__glow member-electric-card__glow--1"></div>
+                                <div class="member-electric-card__glow member-electric-card__glow--2"></div>
+                            </div>
+                            <div class="member-electric-card__backdrop"></div>
+                            <div class="member-electric-card__content">
+                                <div class="member-electric-card__top">
+                                    <span class="member-electric-card__tag">DAO</span>
+                                    <h3 class="member-electric-card__title">DAO Binary Income</h3>
+                                </div>
+                                <hr class="member-electric-card__divider">
+                                <div class="member-electric-card__bottom">
+                                    <p class="member-electric-card__value">$ {{ number_format(totalDaoBinaryIncome($data['memberid']), 2) }}</p>
                                 </div>
                             </div>
                         </article>
@@ -640,29 +780,6 @@
                                 <hr class="member-electric-card__divider">
                                 <div class="member-electric-card__bottom">
                                     <p class="member-electric-card__value">$ {{ number_format(totalRewardIncome($data['memberid']), 2) }}
-                                    </p>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="col-12 col-md-6 col-xl-6 d-flex">
-                        <article class="member-electric-card" data-variant="blue">
-                            <div class="member-electric-card__inner">
-                                <div class="member-electric-card__border">
-                                    <div class="member-electric-card__core"></div>
-                                </div>
-                                <div class="member-electric-card__glow member-electric-card__glow--1"></div>
-                                <div class="member-electric-card__glow member-electric-card__glow--2"></div>
-                            </div>
-                            <div class="member-electric-card__backdrop"></div>
-                            <div class="member-electric-card__content">
-                                <div class="member-electric-card__top">
-                                    <span class="member-electric-card__tag">Income</span>
-                                    <h3 class="member-electric-card__title">Staking Income</h3>
-                                </div>
-                                <hr class="member-electric-card__divider">
-                                <div class="member-electric-card__bottom">
-                                    <p class="member-electric-card__value">$ {{ number_format(totalStakingIncome($data['memberid']), 2) }}
                                     </p>
                                 </div>
                             </div>

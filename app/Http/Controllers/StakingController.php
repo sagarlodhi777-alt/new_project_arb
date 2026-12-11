@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\StakingDetail;
 use App\Models\StakingIncome;
 use App\Services\PackageService;
+use App\Services\PoolService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -176,6 +177,7 @@ class StakingController extends Controller
                 $memUpdate->status = 'Active';
                 $memUpdate->activated_at = now();
                 updateDownline($sponsorid);
+                app(PoolService::class)->enterV1Pool($memberid);
             }
     
             $memUpdate->package_name = $packageName;

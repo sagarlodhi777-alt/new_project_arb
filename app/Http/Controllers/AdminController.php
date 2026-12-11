@@ -22,6 +22,7 @@ use App\Models\Setting;
 use App\Models\StakingDetail;
 use App\Models\StakingIncome;
 use App\Models\WithdrawalRequest;
+use App\Services\PoolService;
 use App\Services\WithdrawalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -1180,6 +1181,7 @@ class AdminController extends Controller
             $memUpdate->activated_at = date('Y-m-d H:i:s');
             updateUpline($sponsorid, $memberid);
             updateDownline($sponsorid);
+            app(PoolService::class)->enterV1Pool($memberid);
         }
         $memUpdate->save();
 
