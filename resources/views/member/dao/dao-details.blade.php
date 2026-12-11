@@ -44,7 +44,7 @@
                                             <th>{{ __('Memberid') }}</th>
                                             <th>{{ __('Name') }}</th>
                                             <th>{{ __('DAO Amount') }}</th>
-                                            <th>{{ __('Package') }}</th>
+                                            <th>{{ __('Package Type') }}</th>
                                             <th>{{ __('Status') }}</th>
                                         </tr>
                                     </thead>
@@ -55,11 +55,11 @@
                                         @foreach ($sdata as $list)
                                             <tr>
                                                 <td>{{ $i }}</td>
-                                                <td> {{ date('d-m-Y', strtotime($list['invest_date'])) }}</td>
+                                                <td>{{ date('d-m-Y', strtotime($list['txn_date'] ?? $list['created_at'])) }}</td>
                                                 <td>{{ $list['memberid'] }}</td>
                                                 <td>{{ getName($list['memberid']) }}</td>
-                                                <td>$ {{ $list['invest_amount'] }}</td>
-                                                <td>{{ $list['package_name'] }}</td>
+                                                <td>$ {{ number_format((float) ($list['package_value'] ?? 0), 2) }}</td>
+                                                <td>{{ $list['package_type'] ?? 'DAO' }}</td>
                                                 <td>
                                                     @if ($list['status'] == 'Active')
                                                         <button

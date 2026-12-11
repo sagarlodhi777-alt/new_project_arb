@@ -63,11 +63,42 @@
                             <div class="level-reroot-banner">
                                 <div>
                                     <i class="fe fe-info me-1"></i> Viewing {{ $poolCode }} slots for:
-                                    <strong>{{ $d_data['memberid'] ?? '-' }}</strong> ({{ $d_data['name'] ?? 'Member' }})
+                                    <strong>{{ $tree ? ($tree->display_id ?? $tree->memberid) : ($d_data['memberid'] ?? '-') }}</strong>
+                                    ({{ $d_data['name'] ?? 'Member' }})
                                 </div>
                                 <a href="{{ url('/member/pool/genealogy/' . $poolCode) }}" class="level-back-root-btn">
                                     <i class="fe fe-corner-up-left"></i> Return to My {{ $poolCode }} View
                                 </a>
+                            </div>
+                        @endif
+
+                        @if (!empty($memberPositions) && $memberPositions->count() > 1)
+                            <div class="level-search-banner mt-2">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="small fw-semibold text-light">
+                                            <i class="fe fe-git-branch me-1"></i> IDs in {{ $poolCode }} ({{ $memberPositions->count() }}):
+                                        </span>
+                                        @foreach ($memberPositions as $pos)
+                                            @php
+                                                $posLabel = $pos->displayPositionCode();
+                                                $isCurrentPos = $tree && ((int) $tree->id === (int) $pos->id);
+                                            @endphp
+                                            <a href="{{ url('/member/pool/view-genealogy/' . $poolCode . '/' . $pos->id) }}"
+                                                class="btn btn-sm {{ $isCurrentPos ? 'btn-success' : 'btn-outline-secondary text-light' }}">
+                                                {{ $posLabel }}
+                                                <small class="opacity-75">
+                                                    ({{ $pos->is_rebirth ? ('Rebirth · Q#' . $pos->queue_no) : ('Main · Q#' . $pos->queue_no) }})
+                                                </small>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                    <div class="small text-muted">
+                                        @if (($rebirthStats['retopup_count'] ?? 0) > 0)
+                                            V4 Auto Re-topup: <strong>{{ $rebirthStats['retopup_count'] }} × $40</strong> ({{ $rebirthStats['rebirth_ids'] ?? 0 }} Rebirth IDs in V1)
+                                        @endif
+                                    </div>
+                                </div>
                             </div>
                         @endif
 
@@ -101,6 +132,14 @@
                                 <div class="level-stat-pill">
                                     <span>Total in {{ $poolCode }}:</span>
                                     <strong>{{ $totalInPool ?? 0 }}</strong>
+                                </div>
+                                <div class="level-stat-pill">
+                                    <span>Rebirth IDs (V1):</span>
+                                    <strong>{{ $rebirthStats['rebirth_ids'] ?? 0 }}</strong>
+                                </div>
+                                <div class="level-stat-pill">
+                                    <span>V4 Re-topups ($40):</span>
+                                    <strong>{{ $rebirthStats['retopup_count'] ?? 0 }}</strong>
                                 </div>
                             </div>
 
@@ -194,6 +233,14 @@
                 <span class="popup-value" id="popRequired">5 IDs</span>
             </div>
             <div class="popup-row">
+                <span class="popup-label">Entry Type</span>
+                <span class="popup-value" id="popType">Main ID ($20)</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Retopup / Recycle</span>
+                <span class="popup-value" id="popRetopup">-</span>
+            </div>
+            <div class="popup-row">
                 <span class="popup-label">Sponsor ID</span>
                 <span class="popup-value" id="popSponsor">-</span>
             </div>
@@ -228,6 +275,8 @@
                 const popParent = document.getElementById('popParent');
                 const popProgress = document.getElementById('popProgress');
                 const popRequired = document.getElementById('popRequired');
+                const popType = document.getElementById('popType');
+                const popRetopup = document.getElementById('popRetopup');
                 const popSponsor = document.getElementById('popSponsor');
                 const popPackage = document.getElementById('popPackage');
                 const popViewTreeBtn = document.getElementById('popViewTreeBtn');
@@ -309,6 +358,8 @@
                     if (popParent) popParent.textContent = d.parent || 'Top of Queue';
                     if (popProgress) popProgress.textContent = d.progress || '0 / 5 IDs';
                     if (popRequired) popRequired.textContent = d.required || '-';
+                    if (popType) popType.textContent = d.type || 'Main ID ($20)';
+                    if (popRetopup) popRetopup.textContent = d.retopup || '-';
                     if (popSponsor) popSponsor.textContent = d.sponsor || '-';
                     if (popPackage) popPackage.textContent = d.package || '$ 0.00';
                     if (popViewTreeBtn) popViewTreeBtn.href = d.viewUrl || '#';

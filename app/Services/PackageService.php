@@ -113,7 +113,7 @@ class PackageService
         $packageDetail->order_id = ($isUpgrade ? 'UPG' : 'OD') . time();
         $packageDetail->memberid = $memberid;
         $packageDetail->package = $package->name;
-        $packageDetail->package_type = $isUpgrade ? 'Upgrade' : 'Staking';
+        $packageDetail->package_type = $isUpgrade ? 'Upgrade' : 'Normal';
         $packageDetail->package_value = (int) $amount;
         $packageDetail->payment_mode = 'Online';
         $packageDetail->status = 'Active';

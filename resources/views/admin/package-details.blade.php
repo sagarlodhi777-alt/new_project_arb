@@ -50,7 +50,7 @@
                                         <th>{{ __('Invest Date') }}</th>
                                         <th>{{ __('Memberid') }}</th>
                                         <th>{{ __('Orderid') }}</th>
-                                        <!--<th>{{ __('Package Type') }}</th>-->
+                                        <th>{{ __('Package Type') }}</th>
                                         <th>{{ __('Package Value') }}</th>
                                         <th>{{ __('Payment Mode') }}</th>
                                         <th>{{ __('Status') }}</th>
@@ -64,7 +64,11 @@
                                             <td> {{ date('d-m-Y', strtotime($list['created_at'])) }}</td>
                                             <td>{{ $list['memberid'] }}</td>
                                             <td>{{ $list['order_id'] }}</td>
-                                            <!--<td>{{ $list['package_type'] }}</td>-->
+                                            <td>
+                                                <span class="badge {{ ($list['package_type'] ?? '') === 'DAO' ? 'badge-warning' : 'badge-info' }}">
+                                                    {{ $list['package_type'] ?: 'Normal' }}
+                                                </span>
+                                            </td>
                                             <td>$ {{ $list['package_value'] }}</td>
                                             <td>{{ $list['payment_mode'] }}</td>
                                             <td>

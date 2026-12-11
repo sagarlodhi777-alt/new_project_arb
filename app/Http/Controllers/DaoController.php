@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DaoDetail;
 use App\Models\DaoIncome;
 use App\Models\MemberDetail;
+use App\Models\PackageDetail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -16,8 +16,7 @@ class DaoController extends Controller
     {
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
-        $result['isDaoActive'] = DaoDetail::where('memberid', $memberid)->where('status', 'Active')->exists()
-            || (float) ($result['data']->dao_package ?? 0) > 0;
+        $result['isDaoActive'] = ((int) ($result['data']->dao_status ?? 0) === 1);
         return view('member.dao.dao-activation', $result);
     }
 
@@ -25,7 +24,10 @@ class DaoController extends Controller
     {
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
-        $result['sdata'] = DaoDetail::where('memberid', $result['data']['memberid'])->orderby('created_at', 'desc')->get();
+        $result['sdata'] = PackageDetail::where('memberid', $result['data']['memberid'])
+            ->where('package_type', 'DAO')
+            ->orderby('created_at', 'desc')
+            ->get();
         return view('member.dao.dao-details')->with($result);
     }
 
@@ -123,10 +125,8 @@ class DaoController extends Controller
                 return ['ok' => false, 'message' => 'Your account is not active. Please activate your account first.'];
             }
 
-            // DAO can only be activated once per member
-            $alreadyActive = DaoDetail::where('memberid', $memberid)->where('status', 'Active')->exists()
-                || (float) $memUpdate->dao_package > 0;
-            if ($alreadyActive) {
+            // DAO activation runs strictly on member_details.dao_status
+            if ((int) ($memUpdate->dao_status ?? 0) === 1) {
                 return ['ok' => false, 'message' => 'Your DAO package is already activated.'];
             }
 
@@ -137,17 +137,20 @@ class DaoController extends Controller
 
             $sponsorid = $memUpdate->sponsorid;
 
-            $dao = new DaoDetail();
-            $dao->memberid = $memberid;
-            $dao->invest_date = date('Y-m-d H:i:s');
-            $dao->invest_amount = $amount;
-            $dao->package = $amount;
-            $dao->package_name = $packageName;
-            $dao->type = 'DAO';
-            $dao->rate = 0;
-            $dao->status = 'Active';
-            $dao->save();
+            $pkg = new PackageDetail();
+            $pkg->txn_date = now();
+            $pkg->order_id = 'DAO' . time() . random_int(10, 99);
+            $pkg->memberid = $memberid;
+            $pkg->activated_by = 'User';
+            $pkg->package = $packageName;
+            $pkg->package_type = 'DAO';
+            $pkg->package_value = (int) $amount;
+            $pkg->payment_mode = 'Fund Wallet';
+            $pkg->status = 'Active';
+            $pkg->activated_at = now();
+            $pkg->save();
 
+            $memUpdate->dao_status = 1;
             $memUpdate->dao_package = $amount;
             $memUpdate->dao_self_biz += $amount;
             $memUpdate->dao_team_biz += $amount;
@@ -163,7 +166,7 @@ class DaoController extends Controller
                 $p2p_wallet,
                 'DAO Activation',
                 'Member ' . $memberid . ' DAO Activation ' . $amount . ' $ deducted from Fund wallet',
-                'DAO-' . $dao->id
+                'DAO-' . $pkg->id
             );
 
             return ['ok' => true];

@@ -58,8 +58,8 @@
                                                 <td>{{ date('d-m-Y', strtotime($list['created_at'])) }}</td>
                                                 <td>{{ $list['memberid'] }}</td>
                                                 <td>{{ getName($list['memberid']) }}</td>
-                                                <td>$ {{ $list['package'] }}</td>
-                                                <td>{{ $list['package_type'] }}</td>
+                                                <td>$ {{ number_format((float) ($list['package_value'] ?: $list['package']), 2) }}</td>
+                                                <td>{{ $list['package_type'] ?: 'Normal' }}</td>
                                                 <td>
                                                     @if ($list['status'] == 'Active')
                                                         <button
