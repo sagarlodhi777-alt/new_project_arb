@@ -90,6 +90,9 @@ Route::group(['prefix' => 'admin', 'middleware' => 'AdminAuth'], function () {
   Route::get('/incomes/level-incomes', [AdminController::class, 'levelIncomes']);
   Route::get('/incomes/reward-incomes', [AdminController::class, 'rewardIncomes']);
   Route::get('/incomes/direct-incomes', [AdminController::class, 'directIncomes']);
+  Route::get('/incomes/global-single-leg-incomes', [AdminController::class, 'globalSingleLegIncomes']);
+  Route::get('/incomes/binary-incomes', [AdminController::class, 'binaryIncomes']);
+  Route::get('/incomes/dao-binary-incomes', [AdminController::class, 'daoBinaryIncomes']);
   Route::get('/incomes/monthly-roi-incomes', [AdminController::class, 'monthlyRoiIncomes']);
   Route::get('/incomes/level-details', [AdminController::class, 'levelDetails']);
   
@@ -200,6 +203,8 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::get('/income/level-incomes', [IncomeController::class, 'levelIncomes']);
   Route::get('/income/reward-incomes', [IncomeController::class, 'rewardIncomes']);
   Route::get('/income/direct-incomes', [IncomeController::class, 'directIncomes']);
+  Route::get('/income/global-single-leg-incomes', [IncomeController::class, 'globalSingleLegIncomes']);
+  Route::get('/income/binary-incomes', [IncomeController::class, 'binaryIncomes']);
 //   Route::get('/income/monthly-roi-incomes', [IncomeController::class, 'monthlyRoiIncomes']);
 
   // P2p Fund Transfer
@@ -233,6 +238,7 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::get('/dao-activation', [DaoController::class, 'daoActivation']);
   Route::get('/dao/dao-topup', [DaoController::class, 'daoTopup']);
   Route::get('/dao/dao-income', [DaoController::class, 'daoIncome']);
+  Route::get('/dao/binary-incomes', [DaoController::class, 'daoBinaryIncomes']);
   // Route::get('/dao/compounding-income', [DaoController::class, 'compoundingIncome']);
   Route::get('/dao/dao-details', [DaoController::class, 'daoDetails']);
   Route::get('/dao/break-dao/{id}', [DaoController::class, 'daoBreak']);
@@ -245,6 +251,11 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::get('/team/geneology', [LevelsController::class, 'geneology']);
   Route::get('/team/view-geneology/{id}', [LevelsController::class, 'ViewGeneology']);
   Route::post('/searchGenelogy', [LevelsController::class, 'searchGenelogy'])->name('searchGenelogy');
+
+  // Pool section
+  Route::get('/pool/genealogy/{poolNo?}', [LevelsController::class, 'poolGenealogy']);
+  Route::get('/pool/view-genealogy/{poolNo}/{id}', [LevelsController::class, 'viewPoolGenealogy']);
+  Route::post('/pool/search', [LevelsController::class, 'searchPoolGenealogy'])->name('searchPoolGenealogy');
   Route::get('/levels/direct-members', [LevelsController::class, 'directMembers']);
   Route::get('/levels/level-members-table', [LevelsController::class, 'lelMemTable']);
   Route::get('/levels/level-members-details/{levels}', [LevelsController::class, 'lelMemDetails']);

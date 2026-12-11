@@ -25,8 +25,10 @@ use App\Models\WithdrawalRequest;
 use App\Services\WithdrawalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class AdminController extends Controller
 {
@@ -675,6 +677,46 @@ class AdminController extends Controller
         $result['sdata'] = $filter['query']->orderby('created_at', 'DESC')->get();
         $result['filterData'] = $filter['filterData'];
         return view('admin.income.monthly-roi-income')->with($result);
+    }
+
+    public function globalSingleLegIncomes(Request $request)
+    {
+        return view('admin.income.global-single-leg-income')->with(
+            $this->fetchOptionalIncomeTable('global_single_leg_incomes', $request)
+        );
+    }
+
+    public function binaryIncomes(Request $request)
+    {
+        return view('admin.income.binary-income')->with(
+            $this->fetchOptionalIncomeTable('binary_incomes', $request)
+        );
+    }
+
+    public function daoBinaryIncomes(Request $request)
+    {
+        return view('admin.income.dao-binary-income')->with(
+            $this->fetchOptionalIncomeTable('dao_binary_incomes', $request)
+        );
+    }
+
+    private function fetchOptionalIncomeTable(string $table, Request $request): array
+    {
+        if (!Schema::hasTable($table)) {
+            $filter = $this->applyAdminDateFilter(MemberDetail::whereRaw('1 = 0'), $request, 'created_at');
+            return [
+                'sdata' => collect(),
+                'filterData' => $filter['filterData'],
+            ];
+        }
+
+        $dateCol = Schema::hasColumn($table, 'closing_date') ? 'closing_date' : 'created_at';
+        $query = DB::table($table);
+        $filter = $this->applyAdminDateFilter($query, $request, $dateCol);
+        return [
+            'sdata' => $filter['query']->orderByDesc('created_at')->get(),
+            'filterData' => $filter['filterData'],
+        ];
     }
     
     public function packageDetails(Request $request)

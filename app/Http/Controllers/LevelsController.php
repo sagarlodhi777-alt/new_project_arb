@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\MemberDetail;
+use App\Models\PoolMember;
 use App\Models\UplineMember;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class LevelsController extends Controller
 {
@@ -21,13 +23,11 @@ class LevelsController extends Controller
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
         $result['d_data'] = $result['data'];
-        $result['directs'] = MemberDetail::where('sponsorid', $memberid)->get();
 
-        $genealogyData = $this->buildLevelGenealogy($result['d_data']);
-        $result['tree'] = $genealogyData['tree'];
-        $result['levels'] = $genealogyData['levels'];
-        $result['totalMembersCount'] = $genealogyData['totalMembersCount'];
-        $result['maxLevel'] = $genealogyData['maxLevel'];
+        $binaryData = $this->buildBinaryGenealogy($result['d_data']);
+        $result['tree'] = $binaryData['tree'];
+        $result['totalVisibleMembers'] = $binaryData['totalVisibleMembers'];
+        $result['maxLevel'] = $binaryData['maxLevel'];
         $result['is_root_view'] = true;
 
         return view('member.team.geneology')->with($result);
@@ -47,13 +47,11 @@ class LevelsController extends Controller
 
         $result['d_data'] = $target;
         $memberid = $result['d_data']['memberid'];
-        $result['directs'] = MemberDetail::where('sponsorid', $memberid)->get();
 
-        $genealogyData = $this->buildLevelGenealogy($result['d_data']);
-        $result['tree'] = $genealogyData['tree'];
-        $result['levels'] = $genealogyData['levels'];
-        $result['totalMembersCount'] = $genealogyData['totalMembersCount'];
-        $result['maxLevel'] = $genealogyData['maxLevel'];
+        $binaryData = $this->buildBinaryGenealogy($result['d_data']);
+        $result['tree'] = $binaryData['tree'];
+        $result['totalVisibleMembers'] = $binaryData['totalVisibleMembers'];
+        $result['maxLevel'] = $binaryData['maxLevel'];
         $result['is_root_view'] = ($memberid === $loggedInMemberId);
 
         return view('member.team.view-geneology')->with($result);
@@ -66,7 +64,7 @@ class LevelsController extends Controller
         ]);
         $loggedInMemberId = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
-        $searchid = trim($request->post('searchid'));
+        $searchid = strtoupper(trim($request->post('searchid')));
         $result['d_data'] = MemberDetail::where('memberid', $searchid)->first();
 
         if (!$result['d_data']) {
@@ -76,103 +74,143 @@ class LevelsController extends Controller
         }
 
         $memberid = $result['d_data']['memberid'];
-        $result['directs'] = MemberDetail::where('sponsorid', $memberid)->get();
 
-        $genealogyData = $this->buildLevelGenealogy($result['d_data']);
-        $result['tree'] = $genealogyData['tree'];
-        $result['levels'] = $genealogyData['levels'];
-        $result['totalMembersCount'] = $genealogyData['totalMembersCount'];
-        $result['maxLevel'] = $genealogyData['maxLevel'];
+        $binaryData = $this->buildBinaryGenealogy($result['d_data']);
+        $result['tree'] = $binaryData['tree'];
+        $result['totalVisibleMembers'] = $binaryData['totalVisibleMembers'];
+        $result['maxLevel'] = $binaryData['maxLevel'];
         $result['is_root_view'] = ($memberid === $loggedInMemberId);
 
         return view('member.team.geneology')->with($result);
     }
 
     /**
-     * Build dynamic level-wise genealogy data structure starting from a root member.
-     * Uses batch queries per level for performance, with cycle/loop protection.
+     * Build binary Left/Right placement tree starting from a root member.
+     * Uses batch queries per depth level with cycle protection and empty-slot placeholders.
      */
-    private function buildLevelGenealogy($rootMember)
+    private function buildBinaryGenealogy(?MemberDetail $rootMember, int $maxDepth = 3): array
     {
         if (!$rootMember) {
             return [
                 'tree' => null,
-                'levels' => [],
-                'totalMembersCount' => 0,
+                'totalVisibleMembers' => 0,
                 'maxLevel' => 0,
             ];
         }
 
         $rootId = $rootMember->memberid;
-        $visited = [$rootId => true];
-        $levels = [];
-        $membersBySponsor = [];
-        $currentSponsorIds = [$rootId];
-        $levelIndex = 1;
-        $maxDepthLimit = 20;
-        $totalMembersCount = 0;
+        $membersById = [$rootId => $rootMember];
+        $childrenByPlacement = [];
+        $frontier = [$rootMember];
+        $loadedIds = [$rootId => true];
 
-        while (!empty($currentSponsorIds) && $levelIndex <= $maxDepthLimit) {
-            $children = MemberDetail::whereIn('sponsorid', $currentSponsorIds)->get();
-            if ($children->isEmpty()) {
-                break;
-            }
+        for ($depth = 0; $depth < $maxDepth && !empty($frontier); $depth++) {
+            $explicitChildIds = [];
+            $parentIds = [];
 
-            $nextSponsorIds = [];
-            $currentLevelMembers = [];
-
-            foreach ($children as $child) {
-                if (isset($visited[$child->memberid])) {
-                    continue;
+            foreach ($frontier as $node) {
+                $parentIds[] = $node->memberid;
+                if (!empty($node->left_id) && !isset($loadedIds[$node->left_id])) {
+                    $explicitChildIds[] = $node->left_id;
                 }
-                $visited[$child->memberid] = true;
-
-                $child->level = $levelIndex;
-                $currentLevelMembers[] = $child;
-                $membersBySponsor[$child->sponsorid][] = $child;
-                $nextSponsorIds[] = $child->memberid;
+                if (!empty($node->right_id) && !isset($loadedIds[$node->right_id])) {
+                    $explicitChildIds[] = $node->right_id;
+                }
             }
 
-            if (empty($currentLevelMembers)) {
-                break;
+            $explicitChildIds = array_values(array_unique($explicitChildIds));
+            $parentIds = array_values(array_unique($parentIds));
+
+            $fetched = collect();
+            if (!empty($explicitChildIds)) {
+                $fetched = $fetched->merge(MemberDetail::whereIn('memberid', $explicitChildIds)->get());
+            }
+            if (!empty($parentIds)) {
+                $fetched = $fetched->merge(MemberDetail::whereIn('placementid', $parentIds)->get());
             }
 
-            $levels[$levelIndex] = $currentLevelMembers;
-            $totalMembersCount += count($currentLevelMembers);
-            $currentSponsorIds = $nextSponsorIds;
-            $levelIndex++;
+            $nextFrontier = [];
+            foreach ($fetched as $child) {
+                if (!isset($membersById[$child->memberid])) {
+                    $membersById[$child->memberid] = $child;
+                }
+                if (!empty($child->placementid) && in_array($child->position, ['Left', 'Right'], true)) {
+                    $childrenByPlacement[$child->placementid][$child->position] ??= $child;
+                }
+                if (!isset($loadedIds[$child->memberid])) {
+                    $loadedIds[$child->memberid] = true;
+                    $nextFrontier[] = $child;
+                }
+            }
+
+            $frontier = $nextFrontier;
         }
 
-        $treeVisited = [$rootId => true];
+        $visited = [$rootId => true];
+        $stats = ['members' => 0, 'maxDepth' => 0];
         $rootMember->level = 0;
-        $this->attachTreeChildren($rootMember, $membersBySponsor, $treeVisited, 1);
+        $rootMember->leg = 'Root';
+        $rootMember->is_empty = false;
+
+        $this->attachBinaryChildren($rootMember, $membersById, $childrenByPlacement, $visited, 0, $maxDepth, $stats);
 
         return [
             'tree' => $rootMember,
-            'levels' => $levels,
-            'totalMembersCount' => $totalMembersCount,
-            'maxLevel' => count($levels),
+            'totalVisibleMembers' => $stats['members'],
+            'maxLevel' => $stats['maxDepth'],
         ];
     }
 
-    private function attachTreeChildren(&$parent, &$membersBySponsor, &$treeVisited, $level)
-    {
-        $pid = $parent->memberid;
-        $children = $membersBySponsor[$pid] ?? [];
-        $attachedChildren = [];
-
-        foreach ($children as $child) {
-            if (isset($treeVisited[$child->memberid])) {
-                continue;
-            }
-            $treeVisited[$child->memberid] = true;
-            $child->level = $level;
-            $this->attachTreeChildren($child, $membersBySponsor, $treeVisited, $level + 1);
-            $attachedChildren[] = $child;
+    private function attachBinaryChildren(
+        MemberDetail $parent,
+        array &$membersById,
+        array &$childrenByPlacement,
+        array &$visited,
+        int $depth,
+        int $maxDepth,
+        array &$stats
+    ): void {
+        if ($depth >= $maxDepth) {
+            $parent->children = [];
+            $parent->children_count = 0;
+            return;
         }
 
-        $parent->children = $attachedChildren;
-        $parent->children_count = count($attachedChildren);
+        $slots = [];
+        foreach (['Left' => 'left_id', 'Right' => 'right_id'] as $side => $column) {
+            $childId = $parent->{$column} ?? null;
+            $child = null;
+
+            if (!empty($childId) && isset($membersById[$childId])) {
+                $child = $membersById[$childId];
+            } elseif (isset($childrenByPlacement[$parent->memberid][$side])) {
+                $child = $childrenByPlacement[$parent->memberid][$side];
+            }
+
+            if ($child && !isset($visited[$child->memberid])) {
+                $visited[$child->memberid] = true;
+                $child->level = $depth + 1;
+                $child->leg = $side;
+                $child->is_empty = false;
+                $stats['members']++;
+                $stats['maxDepth'] = max($stats['maxDepth'], $depth + 1);
+
+                $this->attachBinaryChildren($child, $membersById, $childrenByPlacement, $visited, $depth + 1, $maxDepth, $stats);
+                $slots[] = $child;
+            } else {
+                $slots[] = (object) [
+                    'is_empty' => true,
+                    'leg' => $side,
+                    'level' => $depth + 1,
+                    'parent_memberid' => $parent->memberid,
+                    'register_url' => url('/member/register/' . $parent->memberid . '/' . $side),
+                    'children' => [],
+                ];
+            }
+        }
+
+        $parent->children = $slots;
+        $parent->children_count = 2;
     }
 
     public function lelMemTable()
@@ -209,5 +247,245 @@ class LevelsController extends Controller
         }
         $result['users'] = MemberDetail::whereIn('memberid', $users)->get();
         return view('member.team.total-team-members')->with($result);
+    }
+
+    public function poolGenealogy($poolNo = 1)
+    {
+        $poolNo = max(1, (int) $poolNo);
+        $memberid = session('MEMBER_ID');
+        $result['data'] = MemberDetail::where('memberid', $memberid)->first();
+        $result['poolNo'] = $poolNo;
+        $result['pools'] = $this->availablePools($poolNo);
+
+        $poolData = $this->buildPoolGenealogy($memberid, $poolNo);
+        $result['tree'] = $poolData['tree'];
+        $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
+        $result['totalVisibleMembers'] = $poolData['totalVisibleMembers'];
+        $result['maxLevel'] = $poolData['maxLevel'];
+        $result['is_root_view'] = true;
+
+        return view('member.pool.genealogy')->with($result);
+    }
+
+    public function viewPoolGenealogy($poolNo, $did)
+    {
+        $poolNo = max(1, (int) $poolNo);
+        $loggedInMemberId = session('MEMBER_ID');
+        $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
+        $result['poolNo'] = $poolNo;
+        $result['pools'] = $this->availablePools($poolNo);
+
+        $targetPool = Schema::hasTable('pool_members')
+            ? (is_numeric($did)
+                ? PoolMember::where('pool_no', $poolNo)->find($did)
+                : PoolMember::where('pool_no', $poolNo)->where('memberid', strtoupper(trim($did)))->first())
+            : null;
+
+        if (!$targetPool) {
+            session()->flash('failedMsg', 'Pool member not found in Pool #' . $poolNo);
+            return redirect()->to('/member/pool/genealogy/' . $poolNo);
+        }
+
+        $poolData = $this->buildPoolGenealogy($targetPool->memberid, $poolNo);
+        $result['tree'] = $poolData['tree'];
+        $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
+        $result['totalVisibleMembers'] = $poolData['totalVisibleMembers'];
+        $result['maxLevel'] = $poolData['maxLevel'];
+        $result['is_root_view'] = ($targetPool->memberid === $loggedInMemberId);
+
+        return view('member.pool.genealogy')->with($result);
+    }
+
+    public function searchPoolGenealogy(Request $request)
+    {
+        $request->validate([
+            'searchid' => 'required',
+        ]);
+
+        $poolNo = max(1, (int) $request->post('pool_no', 1));
+        $loggedInMemberId = session('MEMBER_ID');
+        $searchid = strtoupper(trim($request->post('searchid')));
+
+        $result['data'] = MemberDetail::where('memberid', $loggedInMemberId)->first();
+        $result['poolNo'] = $poolNo;
+        $result['pools'] = $this->availablePools($poolNo);
+
+        $targetPool = Schema::hasTable('pool_members')
+            ? PoolMember::where('pool_no', $poolNo)->where('memberid', $searchid)->first()
+            : null;
+
+        if (!$targetPool) {
+            session()->flash('searchMsg', 'Member ID ' . $searchid . ' was not found in Pool #' . $poolNo);
+            return redirect()->to('/member/pool/genealogy/' . $poolNo);
+        }
+
+        $poolData = $this->buildPoolGenealogy($targetPool->memberid, $poolNo);
+        $result['tree'] = $poolData['tree'];
+        $result['d_data'] = $poolData['rootDetail'] ?? $result['data'];
+        $result['totalVisibleMembers'] = $poolData['totalVisibleMembers'];
+        $result['maxLevel'] = $poolData['maxLevel'];
+        $result['is_root_view'] = ($targetPool->memberid === $loggedInMemberId);
+
+        return view('member.pool.genealogy')->with($result);
+    }
+
+    private function availablePools(int $currentPool): array
+    {
+        $pools = range(1, 5);
+        if (Schema::hasTable('pool_members')) {
+            $dbPools = PoolMember::select('pool_no')->distinct()->pluck('pool_no')->map(fn ($v) => (int) $v)->all();
+            $pools = array_values(array_unique(array_merge($pools, $dbPools, [$currentPool])));
+            sort($pools);
+        }
+        return $pools;
+    }
+
+    /**
+     * Build pool tree for a given pool number starting from $rootMemberId.
+     */
+    private function buildPoolGenealogy(?string $rootMemberId, int $poolNo, int $maxDepth = 3): array
+    {
+        if (empty($rootMemberId) || !Schema::hasTable('pool_members')) {
+            return [
+                'tree' => null,
+                'rootDetail' => null,
+                'totalVisibleMembers' => 0,
+                'maxLevel' => 0,
+            ];
+        }
+
+        $rootPool = PoolMember::where('pool_no', $poolNo)->where('memberid', $rootMemberId)->first();
+        if (!$rootPool) {
+            return [
+                'tree' => null,
+                'rootDetail' => null,
+                'totalVisibleMembers' => 0,
+                'maxLevel' => 0,
+            ];
+        }
+
+        $poolById = [$rootPool->memberid => $rootPool];
+        $childrenByParent = [];
+        $frontier = [$rootPool];
+        $loadedIds = [$rootPool->memberid => true];
+
+        for ($depth = 0; $depth < $maxDepth && !empty($frontier); $depth++) {
+            $explicitChildIds = [];
+            $parentIds = [];
+
+            foreach ($frontier as $node) {
+                $parentIds[] = $node->memberid;
+                if (!empty($node->left_id) && !isset($loadedIds[$node->left_id])) {
+                    $explicitChildIds[] = $node->left_id;
+                }
+                if (!empty($node->right_id) && !isset($loadedIds[$node->right_id])) {
+                    $explicitChildIds[] = $node->right_id;
+                }
+            }
+
+            $explicitChildIds = array_values(array_unique($explicitChildIds));
+            $parentIds = array_values(array_unique($parentIds));
+
+            $fetched = collect();
+            if (!empty($explicitChildIds)) {
+                $fetched = $fetched->merge(
+                    PoolMember::where('pool_no', $poolNo)->whereIn('memberid', $explicitChildIds)->get()
+                );
+            }
+            if (!empty($parentIds)) {
+                $fetched = $fetched->merge(
+                    PoolMember::where('pool_no', $poolNo)->whereIn('parent_memberid', $parentIds)->get()
+                );
+            }
+
+            $nextFrontier = [];
+            foreach ($fetched as $child) {
+                $poolById[$child->memberid] ??= $child;
+                if (!empty($child->parent_memberid) && in_array($child->position, ['Left', 'Right'], true)) {
+                    $childrenByParent[$child->parent_memberid][$child->position] ??= $child;
+                }
+                if (!isset($loadedIds[$child->memberid])) {
+                    $loadedIds[$child->memberid] = true;
+                    $nextFrontier[] = $child;
+                }
+            }
+
+            $frontier = $nextFrontier;
+        }
+
+        $memberDetails = MemberDetail::whereIn('memberid', array_keys($poolById))->get()->keyBy('memberid');
+        foreach ($poolById as $mid => $poolRow) {
+            $detail = $memberDetails->get($mid);
+            $poolRow->member_name = $detail->name ?? 'Member';
+            $poolRow->profile_image = $detail->profile_image ?? null;
+            $poolRow->package = $detail->package ?? 0;
+            $poolRow->dao_package = $detail->dao_package ?? 0;
+        }
+
+        $visited = [$rootPool->memberid => true];
+        $stats = ['members' => 1, 'maxDepth' => 0];
+        $rootPool->level = 0;
+        $rootPool->leg = 'Pool Root';
+        $rootPool->is_empty = false;
+
+        $this->attachPoolChildren($rootPool, $poolById, $childrenByParent, $visited, 0, $maxDepth, $stats);
+
+        return [
+            'tree' => $rootPool,
+            'rootDetail' => $memberDetails->get($rootPool->memberid),
+            'totalVisibleMembers' => $stats['members'],
+            'maxLevel' => $stats['maxDepth'],
+        ];
+    }
+
+    private function attachPoolChildren(
+        PoolMember $parent,
+        array &$poolById,
+        array &$childrenByParent,
+        array &$visited,
+        int $depth,
+        int $maxDepth,
+        array &$stats
+    ): void {
+        if ($depth >= $maxDepth) {
+            $parent->children = [];
+            $parent->children_count = 0;
+            return;
+        }
+
+        $slots = [];
+        foreach (['Left' => 'left_id', 'Right' => 'right_id'] as $side => $column) {
+            $childId = $parent->{$column} ?? null;
+            $child = null;
+
+            if (!empty($childId) && isset($poolById[$childId])) {
+                $child = $poolById[$childId];
+            } elseif (isset($childrenByParent[$parent->memberid][$side])) {
+                $child = $childrenByParent[$parent->memberid][$side];
+            }
+
+            if ($child && !isset($visited[$child->memberid])) {
+                $visited[$child->memberid] = true;
+                $child->level = $depth + 1;
+                $child->leg = $side;
+                $child->is_empty = false;
+                $stats['members']++;
+                $stats['maxDepth'] = max($stats['maxDepth'], $depth + 1);
+
+                $this->attachPoolChildren($child, $poolById, $childrenByParent, $visited, $depth + 1, $maxDepth, $stats);
+                $slots[] = $child;
+            } else {
+                $slots[] = (object) [
+                    'is_empty' => true,
+                    'leg' => $side,
+                    'level' => $depth + 1,
+                    'parent_memberid' => $parent->memberid,
+                    'children' => [],
+                ];
+            }
+        }
+
+        $parent->children = $slots;
+        $parent->children_count = 2;
     }
 }
