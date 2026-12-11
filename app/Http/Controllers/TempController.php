@@ -2,144 +2,156 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BinaryIncome;
 use App\Models\RewardIncome;
 use App\Models\LevelIncome;
 use App\Models\MemberDetail;
 use App\Models\SetRate;
+use App\Models\SingleLegIncome;
 use App\Models\StakingDetail;
 use App\Models\StakingIncome;
 use App\Models\WithdrawalRequest;
 
 class TempController extends Controller
 {
-    public function dailyIncomeDis()
+    public function binaryIncomedis()
     {
-        $stakings = StakingDetail::where('status', 'Active')->get();
-        foreach ($stakings as $value) {
-            $memberid = $value->memberid;
-            $invest_amount = $value->invest_amount;
-            $memUpdate = MemberDetail::where('memberid', $memberid)->first();
-            if (!$memUpdate || $memUpdate->status != 'Active') {
-                continue;
-            }
-            $rate = $value->rate;
-            $dailyrate = $rate / 30;
-            $amount = $invest_amount * $dailyrate / 100;
-            $capping = stakingCapping($memberid, $value->id);
-            $achieved = Income3xachieved($memberid);
-            $balance = $capping - $achieved;
+        $members = MemberDetail::where([['status', 'Active'], ['left_balance', '>=', 20], ['right_balance', '>=', 20]])->get();
+        foreach ($members as $member) {
+            $selfBiz = $member['self_biz'];
 
-            if ($balance <= 0) {
+            $left = $member['left_balance'];
+            $right = $member['right_balance'];
 
-                $value->status = 'Deactive';
-                $value->save();
+            if ($left != 0 && $right != 0) {
 
-                continue;
-            }
-            if ($amount > $balance) {
-                $amount = $balance;
-            }
-            $installment = $value->installments + 1;
-            if ($amount > 0) {
+                $left_balance = 0;
+                $right_balance = 0;
 
-                $qry = new StakingIncome();
-                $qry->date = date('Y-m-d');
-                $qry->memberid = $memberid;
-                $qry->total_investment = $invest_amount;
-                $qry->rate = $dailyrate;
-                $qry->amount = $amount;
-                $qry->installment = $installment;
-                $qry->status = 'Paid';
-                $qry->save();
-
-                $value->installments += 1;
-                $value->type = 'Staking Income';
-                $value->save();
-
-                $wallet = $memUpdate->wallet;
-                $memUpdate->wallet += $amount;
-                $memUpdate->save();
-
-                walletTransfer(
-                    $memberid,
-                    $amount,
-                    'debit',
-                    $wallet,
-                    'ROI Income',
-                    'ROI Income amount has been transfered into Main Wallet.'
-                );
-                if ($amount >= $balance) {
-
-                    $value->status = 'Deactive';
-                    $value->save();
+                if ($left > $right) {
+                    $matching = $right;
+                    $left_balance = $left - $right;
+                    $right_balance = 0;
+                } elseif ($right > $left) {
+                    $matching = $left;
+                    $right_balance = $right - $left;
+                    $left_balance = 0;
+                } elseif ($right == $left) {
+                    $matching = $left;
+                    $left_balance = 0;
+                    $right_balance = 0;
                 }
-            }
-        }
-    }
-    
-    public function levelIncomeDis()
-    {
-        $incomes = StakingIncome::where([['status', 'Paid'], ['level_status', 0]])->whereDate('created_at', date('Y-m-d'))->get();
-        foreach ($incomes as $value) {
-            $memberid = $value['memberid'];
-            $name = getName($memberid);
-            $share = $value['amount'];
-            $sponsorid = getSponsorid($memberid);
-            $limit = 21;
-            for ($i = 1; $i < $limit; $i++) {
-                $level = $i;
-                $rate = levelRate($level);
-                $stak_amount = $share * $rate / 100;
+                $memberid = $member['memberid'];
 
-                if ($sponsorid != 'Root') {
-                    $var = MemberDetail::where('memberid', $sponsorid)->first();
-                    $status = $var->status;
-                    $downline = $var->downline;
-                    
-                    $capping = capping($sponsorid);
-                    $achieved = Income3xachieved($sponsorid);
+                if ($matching > 0) {
+
+                    $rate = 3;
+
+                    $capping = capping($memberid);
+                    $achieved = Income3xachieved($memberid);
                     $balance = $capping - $achieved;
-                    if ($balance <= $stak_amount) {
+                    
+                    $c_amount = $rate * $matching;
+
+                    if ($c_amount > $balance) {
                         $amount = $balance;
+                        $flushout = $c_amount - $balance;
                     } else {
-                        $amount = $stak_amount;
+                        $amount = $c_amount;
+                        $flushout = 0;
                     }
 
-                    if ($amount > 0 && $status == 'Active') {
+                    $frd_left = checkForwarded($memberid, 'Left');
+                    $frd_right = checkForwarded($memberid, 'Right');
 
-                        $insert = new LevelIncome();
-                        $insert->memberid = $sponsorid;
-                        $insert->level = $level;
-                        $insert->rate = $rate;
-                        $insert->level_id = $memberid;
-                        $insert->amount = $amount;
-                        $insert->downline = $downline;
-                        $insert->staking_income = $share;
-                        $insert->name = $name;
-                        $insert->type = 'Staking';
+                    $var = new BinaryIncome();
+                    $var->memberid = $memberid;
+                    $var->left_forwarded = $frd_left;
+                    $var->left_new = $left - $frd_left;
+                    $var->total_left = $left;
+                    $var->right_forwarded = $frd_right;
+                    $var->right_new = $right - $frd_right;
+                    $var->total_right = $right;
+                    $var->matching = $matching;
+                    $var->total_amount = $c_amount;
+                    $var->flushout = $flushout;
+                    $var->amount = $amount;
+                    $var->forward_left = $left_balance;
+                    $var->forward_right = $right_balance;
+                    $var->status = 'Paid';
+                    $var->save();
 
-                        if ($level == 1 && $downline >= 1 || $level == 2 && $downline >= 2 || $level == 3 && $downline >= 3 || $level == 4 && $downline >= 4 || $level == 5 && $downline >= 5 || $level == 6 && $downline >= 6 || $level == 7 && $downline >= 7 || $level == 8 && $downline >= 8 || $level == 9 && $downline >= 9 || $level == 10 && $downline >= 10 || $level == 11 && $downline >= 11 || $level == 12 && $downline >= 12 || $level == 13 && $downline >= 13 || $level == 14 && $downline >= 14 || $level == 15 && $downline >= 15 || $level == 16 && $downline >= 16 || $level == 17 && $downline >= 17 || $level == 17 && $downline >= 18 || $level == 19 && $downline >= 19 || $level == 20 && $downline >= 20) {
+                    $qry = MemberDetail::find($member['id']);
+                    $qry->left_balance = $left_balance;
+                    $qry->right_balance = $right_balance;
+                    $wallet = $qry->wallet;
+                    $qry->wallet += $amount;
+                    $qry->save();
 
-                            $insert->status = 'Paid';
-                            $insert->save();
-                            
-                            $wallet = $var->wallet;
-                            $var->wallet += $amount;
-                            $var->save();
-
-                            walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Level Income', '' . $i . ' Level Income Amount Added into wallet.');
-                        } else {
-                            $insert->status = 'Flushed';
-                            $insert->save();
-                        }
-                    }
-
-                    $sponsorid = $var['sponsorid'];
+                    walletTransfer($memberid, $amount, 'debit', $wallet, 'Binary Income', 'Binary Income Amount Added into wallet.');
                 }
             }
-            $update = StakingIncome::where('id', $value->id)->update(['level_status' => 1]);
         }
     }
-    
-    
+
+
+    public function singleLegIncome()
+    {
+        $levels = [
+            1 => ['staking' => 0, 'commision' => 2, 'team' => 25, 'rank_status' => 0],
+            2 => ['staking' => 0, 'commision' => 5, 'team' => 100, 'rank_status' => 1],
+            3 => ['staking' => 0, 'commision' => 9, 'team' => 300, 'rank_status' => 2],
+            4 => ['staking' => 20, 'commision' => 18, 'team' => 750, 'rank_status' => 3],
+            5 => ['staking' => 50, 'commision' => 40, 'team' => 1750, 'rank_status' => 4],
+            6 => ['staking' => 120, 'commision' => 100, 'team' => 4750, 'rank_status' => 5],
+            7 => ['staking' => 270, 'commision' => 250, 'team' => 11250, 'rank_status' => 6],
+            8 => ['staking' => 570, 'commision' => 500, 'team' => 26250, 'rank_status' => 7],
+            9 => ['staking' => 1170, 'commision' => 1000, 'team' => 66250, 'rank_status' => 8],
+            10 => ['staking' => 2370, 'commision' => 2000, 'team' => 166250, 'rank_status' => 9],
+            11 => ['staking' => 4870, 'commision' => 5000, 'team' => 366250, 'rank_status' => 10],
+            12 => ['staking' => 9870, 'commision' => 10000, 'team' => 766250, 'rank_status' => 11],
+            13 => ['staking' => 17870, 'commision' => 15000, 'team' => 1366250, 'rank_status' => 12],
+            14 => ['staking' => 27870, 'commision' => 20000, 'team' => 2166250, 'rank_status' => 13],
+            15 => ['staking' => 52870, 'commision' => 50000, 'team' => 3166250, 'rank_status' => 14],
+        ];
+
+        foreach ($levels as $level => $data) {
+
+            $members = MemberDetail::where([['status', 'Active'], ['rank_status', $data['rank_status']], ['self_biz', '>=', $data['staking']]])->get();
+            foreach ($members as $value) {
+                $memberid = $value->memberid;
+                $self_biz = $value->self_biz;
+                $activated_at = $value->activated_at;
+
+                $totalMembers = MemberDetail::where('activated_at', '>=', $activated_at)->count();
+
+                if ($totalMembers >= $data['team']) {
+                    $level = $level;
+                    $amount = $data['commision'];
+
+                    if ($amount > 0) {
+
+                        $insert = new SingleLegIncome;
+                        $insert->memberid = $memberid;
+                        $insert->level = $level;
+                        $insert->team = $totalMembers;
+                        $insert->amount = $amount;
+                        $insert->staking = $self_biz;
+                        $insert->status = 'Paid';
+                        $insert->save();
+
+                        $value->rank_status += 1;
+                        $wallet = $value->wallet;
+                        $value->wallet += $amount;
+                        $value->save();
+
+                        walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+                    }
+                }
+            }
+        }
+    }
+
 }
+
+

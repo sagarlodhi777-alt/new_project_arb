@@ -70,19 +70,7 @@ function p2pwalletTransfer($memberid, $amount, $type, $p2pwallet, $walletType, $
     }
 }
 
-function capping($memberid)
-{
-    $var = MemberDetail::where('memberid', $memberid)->first();
-    $downline = $var->downline;
 
-    if ($downline >= 1) {
-        $cap = $var['self_biz'] * 5;
-    } else {
-        $cap = $var['self_biz'] * 3;
-    }
-
-    return $cap;
-}
 
 function stakingCapping($memberid, $staking_id)
 {
@@ -98,66 +86,10 @@ function stakingCapping($memberid, $staking_id)
     return $cap;
 }
 
-function Income3xachieved($memberid)
-{
-    $var =  MemberDetail::where([['memberid', $memberid], ['status', '!=', 'Temp']])->first();
-    if ($var) {
-        $date = $var['activated_at'];
-        $direct = DirectIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
-        $staking = StakingIncome::where([['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
-        $level = LevelIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
-        $reward = RewardIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
-        
-        $totalAmount = $direct + $level + $staking + $reward;
-    } else {
-        $totalAmount = 0;
-    }
-    return $totalAmount;
-}
 
 
 
-//Direct Income functions
-// function directIncome($sponsorid, $memberid, $name, $package, $type)
-// {
-//     if ($sponsorid != 'Root') {
-//         $var = MemberDetail::where('memberid', $sponsorid)->first();
-//         $status = $var->status;
-//         $sponsor_package = $var->package;
 
-//         $direct_amount = $package / 100 * 5;
-
-//         if ($status == 'Active') {
-//             $capping = capping($sponsorid);
-//             $achieved = Income3xachieved($sponsorid);
-//             $balance = $capping - $achieved;
-//             if ($balance <= $direct_amount) {
-//                 $amount = $balance;
-//             } else {
-//                 $amount = $direct_amount;
-//             }
-
-//             if ($amount > 0) {
-//                 $insert = new DirectIncome();
-//                 $insert->memberid = $sponsorid;
-//                 $insert->amount = $amount;
-//                 $insert->directid = $memberid;
-//                 $insert->name = $name;
-//                 $insert->package = $package;
-//                 $insert->sponsor_package = $sponsor_package;
-//                 $insert->type = $type;
-//                 $insert->status = 'Paid';
-//                 $insert->save();
-
-//                 $wallet = $var->wallet;
-//                 $var->wallet += $amount;
-//                 $var->save();
-
-//                 walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Direct Income', 'Direct Income Amount Added into wallet. Payment Id-' . $insert->id);
-//             }
-//         }
-//     }
-// }
 
 function levelRate($level)
 {
@@ -427,3 +359,4 @@ function getJWttoken()
     $response = json_decode($result, true);
     return $response['token'];
 }
+
