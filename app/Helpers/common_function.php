@@ -40,7 +40,7 @@ function binary_biz_update($memberid, $placementid, $position, $value)
             $query = MemberDetail::where('memberid', $placementid)->first();
             $query->left_amount +=  $value;
             $query->left_balance +=  $value;
-            $query->monthly_left +=  $value;
+            // $query->monthly_left +=  $value;
             $query->save();
             $position = $query->position;
             $placementid = $query->placementid;
@@ -48,7 +48,7 @@ function binary_biz_update($memberid, $placementid, $position, $value)
             $query = MemberDetail::where('memberid', $placementid)->first();
             $query->right_amount +=  $value;
             $query->right_balance +=  $value;
-            $query->monthly_right +=  $value;
+            // $query->monthly_right +=  $value;
             $query->save();
             $position = $query->position;
             $placementid = $query->placementid;
