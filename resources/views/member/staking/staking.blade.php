@@ -40,10 +40,29 @@
                             {{ session('failedMsg') }}
                         </div>
                     @endif
-                    <div class="card custom-card card-bx m-b30">
-                        <div class="card-header">
-                            <h6 class="title">Create Activaction Form</h6>
+                    @if (isset($data['status']) && $data['status'] == 'Active')
+                        <div class="card custom-card card-bx m-b30">
+                            <div class="card-header">
+                                <h6 class="title">Account Status</h6>
+                            </div>
+                            <div class="card-body text-center py-5">
+                                <div class="mb-3">
+                                    <svg style="fill: rgb(var(--success-rgb));" xmlns="http://www.w3.org/2000/svg"
+                                        height="3rem" viewBox="0 0 24 24" width="3rem">
+                                        <path d="M0 0h24v24H0z" fill="none" />
+                                        <path
+                                            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+                                    </svg>
+                                </div>
+                                <h5 class="text-success fw-semibold mb-2">Your account is activated</h5>
+                                <p class="text-muted mb-0">Member ID: <strong>{{ $data['memberid'] }}</strong></p>
+                            </div>
                         </div>
+                    @else
+                        <div class="card custom-card card-bx m-b30">
+                            <div class="card-header">
+                                <h6 class="title">Create Activaction Form</h6>
+                            </div>
                         <form action="{{ route('createStaking') }}" method="post" id="stakingForm">
                             @csrf
                             <div class="card-body mb-5 pb-4">
@@ -113,6 +132,7 @@
                             </div>
                         </form>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

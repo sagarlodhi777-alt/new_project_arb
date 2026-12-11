@@ -87,6 +87,11 @@ class StakingController extends Controller
 
         $memUpdate = MemberDetail::where('memberid', $memberid)->first();
 
+        if ($memUpdate && $memUpdate->status == 'Active') {
+            session()->flash('failedMsg', 'Your account is already activated.');
+            return redirect()->back();
+        }
+
         $placementid = $memUpdate->placementid;
         $position = $memUpdate->position;
         $sponsorid = $memUpdate->sponsorid;
@@ -143,7 +148,6 @@ class StakingController extends Controller
             $memUpdate->save();
 
             // Existing income flow - keep as it is
-            binary_count_update($memberid, $placementid, $position);
             binary_biz_update($memberid, $placementid, $position, $amount);
             team_biz_update($sponsorid, $amount);
 
@@ -270,7 +274,7 @@ class StakingController extends Controller
     }
 
 
-     public function upgradeAct()
+    public function upgradeAct()
     {
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
@@ -282,16 +286,18 @@ class StakingController extends Controller
     }
 
 
-     public function upgradeActivaction(Request $request)
+    public function upgradeActivaction(Request $request)
     {
         $request->validate([
             'memberid' => 'required',
             'amount' => 'required',
+            'position' => 'required|in:Left,Right',
             'txn_password' => 'required',
         ]);
 
         $memberid = session('MEMBER_ID');
         $amount = (float) preg_replace('/[^0-9.]/', '', (string) $request->post('amount'));
+        $selectedPosition = $request->post('position');
         $txnPass = $request->post('txn_password');
         $type = 'Upgrade Activaction';
 
@@ -317,10 +323,11 @@ class StakingController extends Controller
         }
 
         // Member active check
-        // if ($memUpdate->status != 'Active') {
-        //     session()->flash('failedMsg', 'Your account is not active. Please contact to support team.');
-        //     return redirect()->back();
-        // }
+
+        if ($memUpdate->status != 'Active') {
+            session()->flash('failedMsg', 'Your account is not active. Please contact to support team.');
+            return redirect()->back();
+        }
 
         // Transaction password check
         if (!Hash::check($txnPass, $memUpdate->txn_password)) {
@@ -338,13 +345,27 @@ class StakingController extends Controller
             $staking->status = 'Active';
             $staking->save();
 
+            $memid = userId();
+            $var = new MemberDetail();
+            $var->memberid = $memid;
+            $var->masterid = $memberid;
+            $var->sponsorid = $memberid;
+            $var->position = $selectedPosition;
+            $var->placementid = $memid;
+            $var->member_type = 'Slave';
+            $var->save();
+
+            updateUpline($memberid, $memid);
+            binary_count_update($memid, $memberid, $selectedPosition);
+            addPlacementId($memid, $memberid, $selectedPosition);
+
+
             if ($memUpdate->status == 'Temp') {
                 $memUpdate->status = 'Active';
                 $memUpdate->activated_at = now();
                 updateDownline($sponsorid);
             }
 
-            // $memUpdate->package_name = $packageName;
             $memUpdate->package = $amount;
             $memUpdate->self_biz += $amount;
             $p2p_wallet = $memUpdate->p2p_wallet;
@@ -352,8 +373,8 @@ class StakingController extends Controller
             $memUpdate->team_biz += $amount;
             $memUpdate->save();
 
-            // Existing income flow - keep as it is
-            binary_count_update($memberid, $placementid, $position);
+            // // Existing income flow - keep as it is
+            // binary_count_update($memberid, $placementid, $position);
             binary_biz_update($memberid, $placementid, $position, $amount);
             team_biz_update($sponsorid, $amount);
 

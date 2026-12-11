@@ -55,6 +55,24 @@
                                         <span class="text-danger"> {{ $message }}</span>
                                     @enderror
                                 </div>
+                                <div class="col-sm-12 mb-3">
+                                    <label class="form-label">Position</label>
+                                    <div class="d-flex gap-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="position" id="position-left"
+                                                value="Left" {{ old('position') == 'Left' ? 'checked' : '' }} required>
+                                            <label class="form-check-label" for="position-left">Left</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="position" id="position-right"
+                                                value="Right" {{ old('position') == 'Right' ? 'checked' : '' }} required>
+                                            <label class="form-check-label" for="position-right">Right</label>
+                                        </div>
+                                    </div>
+                                    @error('position')
+                                        <span style="color:red">{{ $message }}</span>
+                                    @enderror
+                                </div>
                                 {{-- <div class="col-sm-12 mb-3">
                                     <label class="form-label">Investment Package</label>
 
