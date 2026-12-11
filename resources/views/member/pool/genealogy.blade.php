@@ -1,0 +1,390 @@
+@extends('member.layouts.main')
+@section('title', 'Pool Genealogy')
+@section('container')
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="mb-3 mt-3">
+                    <h5 class="fw-medium mb-0">Pool Genealogy</h5>
+                    <div class="text-muted fs-13 op-8 mb-3">
+                        Check your Global Auto-Pool Tree (Pool #{{ $poolNo }})
+                    </div>
+                </div>
+
+                @if (session()->has('searchMsg'))
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="fe fe-alert-circle me-1"></i> {{ session('searchMsg') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                @if (session()->has('failedMsg'))
+                    <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="fe fe-alert-triangle me-1"></i> {{ session('failedMsg') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                <div class="col-xl-12">
+                    <div class="level-genealogy-container">
+                        <!-- Pool Selector & Search Bar -->
+                        <div class="level-search-banner">
+                            <div class="row align-items-center justify-content-between g-2">
+                                <div class="col-md-6 d-flex flex-wrap align-items-center gap-2">
+                                    <h6 class="level-search-title me-2 mb-0">
+                                        <i class="fe fe-layers"></i>
+                                        Select Pool:
+                                    </h6>
+                                    @foreach ($pools as $pNo)
+                                        <a href="{{ url('/member/pool/genealogy/' . $pNo) }}"
+                                            class="btn btn-sm {{ (int) $poolNo === (int) $pNo ? 'btn-primary' : 'btn-outline-secondary text-light' }}">
+                                            Pool {{ $pNo }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                                <div class="col-md-5 col-lg-4">
+                                    <form action="{{ route('searchPoolGenealogy') }}" method="post" class="m-0">
+                                        @csrf
+                                        <input type="hidden" name="pool_no" value="{{ $poolNo }}">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control form-control-sm level-search-input"
+                                                placeholder="Search Member ID in Pool #{{ $poolNo }}" name="searchid"
+                                                value="{{ request('searchid') }}" required>
+                                            <button class="btn btn-sm level-search-btn" type="submit">
+                                                <i class="fe fe-arrow-right"></i> Search
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (empty($is_root_view) || ($d_data['memberid'] ?? null) !== ($data['memberid'] ?? null))
+                            <div class="level-reroot-banner">
+                                <div>
+                                    <i class="fe fe-info me-1"></i> Viewing Pool #{{ $poolNo }} tree for:
+                                    <strong>{{ $d_data['memberid'] ?? '-' }}</strong> ({{ $d_data['name'] ?? 'Member' }})
+                                </div>
+                                <a href="{{ url('/member/pool/genealogy/' . $poolNo) }}" class="level-back-root-btn">
+                                    <i class="fe fe-corner-up-left"></i> Return to My Pool Tree
+                                </a>
+                            </div>
+                        @endif
+
+                        <!-- Summary Bar & Toolbar -->
+                        <div class="level-stats-bar">
+                            <div class="level-stats-chips">
+                                <div class="level-stat-pill stat-total">
+                                    <span class="lvl-num">Active Pool:</span>
+                                    <strong>Pool #{{ $poolNo }}</strong>
+                                </div>
+                                <div class="level-stat-pill">
+                                    <span>Visible Members:</span>
+                                    <strong>{{ $totalVisibleMembers ?? 0 }}</strong>
+                                </div>
+                                <div class="level-stat-pill">
+                                    <span>Tree Depth:</span>
+                                    <strong>{{ $maxLevel ?? 0 }} {{ ($maxLevel ?? 0) === 1 ? 'Level' : 'Levels' }}</strong>
+                                </div>
+                            </div>
+
+                            <div class="level-toolbar">
+                                <button type="button" class="level-tool-btn" id="treeZoomIn" title="Zoom In">
+                                    <i class="fe fe-plus"></i>
+                                </button>
+                                <button type="button" class="level-tool-btn" id="treeZoomOut" title="Zoom Out">
+                                    <i class="fe fe-minus"></i>
+                                </button>
+                                <button type="button" class="level-tool-btn" id="treeResetZoom" title="Reset Zoom">
+                                    <i class="fe fe-refresh-cw"></i>
+                                </button>
+                                <button type="button" class="level-tool-btn" id="treeExpandAll" title="Expand All Branches">
+                                    <i class="fe fe-maximize-2"></i>
+                                </button>
+                                <button type="button" class="level-tool-btn" id="treeCollapseAll" title="Collapse All Branches">
+                                    <i class="fe fe-minimize-2"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Pool Tree Viewport -->
+                        <div class="level-tree-viewport" id="levelTreeViewport">
+                            <div class="level-tree-canvas" id="levelTreeCanvas">
+                                @if (!empty($tree))
+                                    <ul class="level-tree-root-list">
+                                        @include('member.pool.partials.pool-tree-node', ['node' => $tree, 'poolNo' => $poolNo])
+                                    </ul>
+                                @else
+                                    <div class="level-empty-state">
+                                        <div class="level-empty-icon">
+                                            <i class="fe fe-layers"></i>
+                                        </div>
+                                        <h5>No Pool #{{ $poolNo }} Entry Found</h5>
+                                        <p>No placement record exists in Pool #{{ $poolNo }} for this member yet.</p>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Pool Details Popup -->
+    <div class="genealogy-popup-backdrop" id="genealogyPopupBackdrop"></div>
+    <div class="genealogy-floating-popup" id="genealogyFloatingPopup" role="dialog" aria-hidden="true">
+        <button type="button" class="popup-close-btn" id="genealogyPopupCloseBtn" aria-label="Close">
+            <i class="fe fe-x"></i>
+        </button>
+        <div class="level-popup-header">
+            <div class="popup-avatar">
+                <img src="" id="popAvatar" alt="Avatar" onerror="this.src='{{ asset('uploads/avatar.jpg') }}'">
+            </div>
+            <div class="popup-user-meta">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="level-tag" id="popLevelTag">POOL</span>
+                    <span class="level-node-status" id="popStatus">Active</span>
+                </div>
+                <h5 class="popup-name" id="popName">Member Name</h5>
+                <span class="popup-id" id="popId">QRB123456</span>
+            </div>
+        </div>
+        <div class="level-popup-body">
+            <div class="popup-row">
+                <span class="popup-label">Pool</span>
+                <span class="popup-value" id="popPool">Pool #1</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Sponsor ID</span>
+                <span class="popup-value" id="popSponsor">-</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Pool Parent</span>
+                <span class="popup-value" id="popParent">Root</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Position</span>
+                <span class="popup-value" id="popPosition">Root</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">Package</span>
+                <span class="popup-value" id="popPackage">$ 0.00</span>
+            </div>
+            <div class="popup-row">
+                <span class="popup-label">DAO Package</span>
+                <span class="popup-value" id="popDaoPackage">$ 0.00</span>
+            </div>
+        </div>
+        <div class="level-popup-footer">
+            <a href="#" class="popup-tree-btn" id="popViewTreeBtn">
+                <i class="fe fe-git-pull-request me-1"></i> View Pool Tree
+            </a>
+        </div>
+    </div>
+
+    @push('user-scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const canvas = document.getElementById('levelTreeCanvas');
+                const viewport = document.getElementById('levelTreeViewport');
+                const popup = document.getElementById('genealogyFloatingPopup');
+                const backdrop = document.getElementById('genealogyPopupBackdrop');
+                const closeBtn = document.getElementById('genealogyPopupCloseBtn');
+
+                const popAvatar = document.getElementById('popAvatar');
+                const popLevelTag = document.getElementById('popLevelTag');
+                const popStatus = document.getElementById('popStatus');
+                const popName = document.getElementById('popName');
+                const popId = document.getElementById('popId');
+                const popPool = document.getElementById('popPool');
+                const popSponsor = document.getElementById('popSponsor');
+                const popParent = document.getElementById('popParent');
+                const popPosition = document.getElementById('popPosition');
+                const popPackage = document.getElementById('popPackage');
+                const popDaoPackage = document.getElementById('popDaoPackage');
+                const popViewTreeBtn = document.getElementById('popViewTreeBtn');
+
+                let activeCard = null;
+                let showTimer = null;
+                let hideTimer = null;
+                let isMouseOverPopup = false;
+                let currentScale = 1;
+                const minScale = 0.4;
+                const maxScale = 1.6;
+                const scaleStep = 0.15;
+
+                function applyScale(scale) {
+                    currentScale = Math.min(Math.max(scale, minScale), maxScale);
+                    if (canvas) canvas.style.transform = `scale(${currentScale})`;
+                    if (activeCard && popup && popup.classList.contains('is-visible')) {
+                        updatePopupPosition(activeCard);
+                    }
+                }
+
+                const btnZoomIn = document.getElementById('treeZoomIn');
+                const btnZoomOut = document.getElementById('treeZoomOut');
+                const btnReset = document.getElementById('treeResetZoom');
+                const btnExpandAll = document.getElementById('treeExpandAll');
+                const btnCollapseAll = document.getElementById('treeCollapseAll');
+
+                if (btnZoomIn) btnZoomIn.addEventListener('click', () => applyScale(currentScale + scaleStep));
+                if (btnZoomOut) btnZoomOut.addEventListener('click', () => applyScale(currentScale - scaleStep));
+                if (btnReset) {
+                    btnReset.addEventListener('click', () => {
+                        applyScale(1);
+                        if (viewport) viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+                    });
+                }
+
+                if (btnExpandAll) {
+                    btnExpandAll.addEventListener('click', () => {
+                        document.querySelectorAll('.level-tree-node-item.is-collapsed').forEach(n => n.classList.remove('is-collapsed'));
+                        if (activeCard) updatePopupPosition(activeCard);
+                    });
+                }
+                if (btnCollapseAll) {
+                    btnCollapseAll.addEventListener('click', () => {
+                        document.querySelectorAll('.level-tree-node-item.has-children').forEach(n => {
+                            if (!n.classList.contains('is-root-node')) n.classList.add('is-collapsed');
+                        });
+                        hidePopup();
+                    });
+                }
+
+                document.querySelectorAll('.level-toggle-btn').forEach(btn => {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        const nodeItem = this.closest('.level-tree-node-item');
+                        if (nodeItem) nodeItem.classList.toggle('is-collapsed');
+                        if (activeCard) setTimeout(() => updatePopupPosition(activeCard), 50);
+                    });
+                });
+
+                function showPopupForCard(card) {
+                    if (!card || !popup) return;
+                    activeCard = card;
+
+                    const d = card.dataset;
+                    if (popAvatar) popAvatar.src = d.avatar || '{{ asset('uploads/avatar.jpg') }}';
+                    if (popLevelTag) {
+                        popLevelTag.textContent = d.level || 'POOL';
+                        popLevelTag.className = 'level-tag ' + (d.levelClass || '');
+                    }
+                    if (popStatus) {
+                        popStatus.textContent = d.status || 'Active';
+                        popStatus.className = 'level-node-status ' + (d.statusClass || '');
+                    }
+                    if (popName) popName.textContent = d.name || 'Member';
+                    if (popId) popId.textContent = d.memberId || '';
+                    if (popPool) popPool.textContent = d.pool || 'Pool #1';
+                    if (popSponsor) popSponsor.textContent = d.sponsor || '-';
+                    if (popParent) popParent.textContent = d.parent || 'Root';
+                    if (popPosition) popPosition.textContent = d.position || 'Root';
+                    if (popPackage) popPackage.textContent = d.package || '$ 0.00';
+                    if (popDaoPackage) popDaoPackage.textContent = d.daopackage || '$ 0.00';
+                    if (popViewTreeBtn) popViewTreeBtn.href = d.viewUrl || '#';
+
+                    updatePopupPosition(card);
+                    popup.classList.add('is-visible');
+                    popup.setAttribute('aria-hidden', 'false');
+                    if (window.innerWidth <= 600 && backdrop) backdrop.classList.add('is-visible');
+                }
+
+                function updatePopupPosition(card) {
+                    if (!card || !popup) return;
+                    const isMobile = window.innerWidth <= 600;
+                    if (isMobile) {
+                        popup.classList.add('is-mobile-sheet');
+                        popup.style.top = '';
+                        popup.style.left = '';
+                        popup.style.right = '';
+                        popup.style.bottom = '';
+                        return;
+                    }
+                    popup.classList.remove('is-mobile-sheet');
+                    if (backdrop) backdrop.classList.remove('is-visible');
+
+                    const rect = card.getBoundingClientRect();
+                    const popWidth = popup.offsetWidth || 285;
+                    const popHeight = popup.offsetHeight || 330;
+                    const gap = 14;
+                    const margin = 14;
+
+                    let targetLeft = (window.innerWidth - rect.right >= popWidth + gap + margin)
+                        ? rect.right + gap
+                        : (rect.left >= popWidth + gap + margin ? rect.left - popWidth - gap : rect.left + (rect.width - popWidth) / 2);
+                    let targetTop = rect.top + (rect.height - popHeight) / 2;
+
+                    targetLeft = Math.max(margin, Math.min(window.innerWidth - popWidth - margin, targetLeft));
+                    targetTop = Math.max(margin, Math.min(window.innerHeight - popHeight - margin, targetTop));
+
+                    popup.style.top = `${Math.round(targetTop)}px`;
+                    popup.style.left = `${Math.round(targetLeft)}px`;
+                    popup.style.right = 'auto';
+                    popup.style.bottom = 'auto';
+                }
+
+                function hidePopup() {
+                    if (!popup) return;
+                    popup.classList.remove('is-visible');
+                    popup.setAttribute('aria-hidden', 'true');
+                    if (backdrop) backdrop.classList.remove('is-visible');
+                    activeCard = null;
+                }
+
+                document.querySelectorAll('.level-node-card').forEach(card => {
+                    card.addEventListener('mouseenter', function () {
+                        if (window.innerWidth <= 600 || this.dataset.temporarilyClosed === 'true') return;
+                        clearTimeout(hideTimer);
+                        clearTimeout(showTimer);
+                        showTimer = setTimeout(() => showPopupForCard(this), 120);
+                    });
+
+                    card.addEventListener('mouseleave', function () {
+                        delete this.dataset.temporarilyClosed;
+                        clearTimeout(showTimer);
+                        hideTimer = setTimeout(() => { if (!isMouseOverPopup) hidePopup(); }, 200);
+                    });
+
+                    card.addEventListener('click', function (e) {
+                        if (e.target.closest('.level-toggle-btn, .level-node-avatar-link, .level-node-id')) return;
+                        delete this.dataset.temporarilyClosed;
+                        clearTimeout(showTimer);
+                        clearTimeout(hideTimer);
+                        showPopupForCard(this);
+                    });
+                });
+
+                if (popup) {
+                    popup.addEventListener('mouseenter', () => {
+                        if (window.innerWidth <= 600) return;
+                        isMouseOverPopup = true;
+                        clearTimeout(hideTimer);
+                    });
+                    popup.addEventListener('mouseleave', () => {
+                        if (window.innerWidth <= 600) return;
+                        isMouseOverPopup = false;
+                        hideTimer = setTimeout(() => hidePopup(), 180);
+                    });
+                    popup.addEventListener('click', (e) => e.stopPropagation());
+                }
+
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (activeCard) activeCard.dataset.temporarilyClosed = 'true';
+                        hidePopup();
+                    });
+                }
+                if (backdrop) backdrop.addEventListener('click', () => hidePopup());
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.level-node-card, .genealogy-floating-popup')) hidePopup();
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') hidePopup();
+                });
+            });
+        </script>
+    @endpush
+@endsection

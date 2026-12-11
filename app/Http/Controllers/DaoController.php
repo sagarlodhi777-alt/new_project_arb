@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\MemberDetail;
 use App\Models\DaoDetail;
 use App\Models\DaoIncome;
-use App\Models\Package;
+use App\Models\MemberDetail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class DaoController extends Controller
 {
@@ -15,10 +16,8 @@ class DaoController extends Controller
     {
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
-        $result['packages'] = Package::where('is_active', true)
-            ->where('amount', '>', $result['data']->package)
-            ->orderBy('sort_order')
-            ->get();
+        $result['isDaoActive'] = DaoDetail::where('memberid', $memberid)->where('status', 'Active')->exists()
+            || (float) ($result['data']->dao_package ?? 0) > 0;
         return view('member.dao.dao-activation', $result);
     }
 
@@ -36,6 +35,19 @@ class DaoController extends Controller
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
         $result['sData'] = DaoIncome::where('memberid', $result['data']['memberid'])->orderby('created_at', 'desc')->get();
         return view('member.staking.staking-incomes')->with($result);
+    }
+
+    public function daoBinaryIncomes()
+    {
+        $memberid = session('MEMBER_ID');
+        $result['data'] = MemberDetail::where('memberid', $memberid)->first();
+        $result['binaryData'] = Schema::hasTable('dao_binary_incomes')
+            ? DB::table('dao_binary_incomes')
+                ->where('memberid', $memberid)
+                ->orderByDesc(Schema::hasColumn('dao_binary_incomes', 'closing_date') ? 'closing_date' : 'created_at')
+                ->get()
+            : collect();
+        return view('member.dao.dao-binary-incomes')->with($result);
     }
 
     // public function createStaking(Request $request, PackageService $packageService)
@@ -75,134 +87,95 @@ class DaoController extends Controller
         $request->validate([
             'memberid' => 'required',
             'amount' => 'required|numeric',
-            'dao_package' => 'required',
             'txn_password' => 'required',
         ]);
 
         $memberid = session('MEMBER_ID');
-        $amount = $request->post('amount');
-        $selectedPackage = $request->post('dao_package');
+        $amount = 1250;
         $txnPass = $request->post('txn_password');
-        $type = 'Investment';
+        $packageName = 'DAO';
 
-        $memUpdate = MemberDetail::where('memberid', $memberid)->first();
-
-        $sponsorid = $memUpdate->sponsorid;
-        $name = $memUpdate->name;
-
-        $fund_wallet = $memUpdate->p2p_wallet;
-
-        // Minimum investment
-        if ($amount < 100) {
-            session()->flash('failedMsg', 'Minimum investment amount is $100.');
+        if ((float) $request->post('amount') !== (float) $amount) {
+            session()->flash('failedMsg', 'Invalid DAO activation amount. Fixed DAO amount is $1,250.');
             return redirect()->back()->withInput();
         }
 
-        // Wallet balance check
-        if ($amount > $fund_wallet) {
-            session()->flash('failedMsg', 'Package Value must not be greater than fund wallet');
-            return redirect()->back()->withInput();
+        $member = MemberDetail::where('memberid', $memberid)->first();
+        if (!$member) {
+            session()->flash('failedMsg', 'Member not found.');
+            return redirect()->back();
         }
 
-        // Check package according to investment amount
-        if ($amount >= 100 && $amount <= 1000) {
-
-            if ($selectedPackage != 'Silver') {
-                session()->flash('failedMsg', 'Please select Silver package for this investment amount.');
-                return redirect()->back()->withInput();
-            }
-
-            $packageName = 'Silver';
-            $rate = 10;
-        } elseif ($amount > 1100 && $amount <= 5000) {
-
-            if ($selectedPackage != 'Gold') {
-                session()->flash('failedMsg', 'Please select Gold package for this investment amount.');
-                return redirect()->back()->withInput();
-            }
-
-            $packageName = 'Gold';
-            $rate = 12;
-        } elseif ($amount > 5100 && $amount <= 10000) {
-
-            if ($selectedPackage != 'Platinum') {
-                session()->flash('failedMsg', 'Please select Platinum package for this investment amount.');
-                return redirect()->back()->withInput();
-            }
-
-            $packageName = 'Platinum';
-            $rate = 14;
-        } elseif ($amount > 10100) {
-
-            if ($selectedPackage != 'Diamond') {
-                session()->flash('failedMsg', 'Please select Diamond package for this investment amount.');
-                return redirect()->back()->withInput();
-            }
-
-            $packageName = 'Diamond';
-            $rate = 15;
-        } else {
-            session()->flash('failedMsg', 'Invalid investment amount.');
-            return redirect()->back()->withInput();
+        if ($member->status !== 'Active') {
+            session()->flash('failedMsg', 'Your account is not active. Please activate your account first.');
+            return redirect()->back();
         }
 
-        // Member active check
-        // if ($memUpdate->status != 'Active') {
-        //     session()->flash('failedMsg', 'Your account is not active. Please contact to support team.');
-        //     return redirect()->back();
-        // }
-
-        // Transaction password check
-        if (!Hash::check($txnPass, $memUpdate->txn_password)) {
+        if (!Hash::check($txnPass, $member->txn_password)) {
             session()->flash('failedMsg', 'Entered transaction password does not match.');
             return redirect()->back();
         }
 
-        if (isset($memUpdate)) {
+        $result = DB::transaction(function () use ($memberid, $amount, $packageName) {
+            $memUpdate = MemberDetail::where('memberid', $memberid)->lockForUpdate()->first();
 
-            // Create investment
+            if (!$memUpdate || $memUpdate->status !== 'Active') {
+                return ['ok' => false, 'message' => 'Your account is not active. Please activate your account first.'];
+            }
+
+            // DAO can only be activated once per member
+            $alreadyActive = DaoDetail::where('memberid', $memberid)->where('status', 'Active')->exists()
+                || (float) $memUpdate->dao_package > 0;
+            if ($alreadyActive) {
+                return ['ok' => false, 'message' => 'Your DAO package is already activated.'];
+            }
+
+            $p2p_wallet = (float) $memUpdate->p2p_wallet;
+            if ($amount > $p2p_wallet) {
+                return ['ok' => false, 'message' => 'DAO amount must not be greater than fund wallet.'];
+            }
+
+            $sponsorid = $memUpdate->sponsorid;
+
             $dao = new DaoDetail();
             $dao->memberid = $memberid;
             $dao->invest_date = date('Y-m-d H:i:s');
             $dao->invest_amount = $amount;
             $dao->package = $amount;
-            $dao->rate = $rate;
             $dao->package_name = $packageName;
+            $dao->type = 'DAO';
+            $dao->rate = 0;
             $dao->status = 'Active';
             $dao->save();
-            
-            if ($memUpdate->status == 'Temp') {
-                $memUpdate->status = 'Active';
-                $memUpdate->activated_at = now();
-                updateDownline($sponsorid);
-            }
-    
-            $memUpdate->package_name = $packageName;
-            $memUpdate->package = $amount;
-            $memUpdate->self_biz += $amount;
-            $p2p_wallet = $memUpdate->p2p_wallet;
-            $memUpdate->p2p_wallet -= $amount;
-            $memUpdate->team_biz   += $amount;
+
+            $memUpdate->dao_package = $amount;
+            $memUpdate->dao_self_biz += $amount;
+            $memUpdate->dao_team_biz += $amount;
+            $memUpdate->p2p_wallet = $p2p_wallet - $amount;
             $memUpdate->save();
 
-            // Existing income flow - keep as it is
-            directIncome($sponsorid, $memberid, $name, $amount, $type);
-            team_biz_update($sponsorid, $amount);
+            dao_team_biz_update($sponsorid, $amount);
 
-            // Existing wallet transaction
             walletTransfer(
                 $memberid,
                 $amount,
                 'credit',
                 $p2p_wallet,
-                'Investment',
-                'Member ' . $memberid . ' Investment ' . $amount . ' $ deducted from Fund wallet'
+                'DAO Activation',
+                'Member ' . $memberid . ' DAO Activation ' . $amount . ' $ deducted from Fund wallet',
+                'DAO-' . $dao->id
             );
 
-            session()->flash('successMsg', 'Your ' . $packageName . ' investment has been created successfully.');
+            return ['ok' => true];
+        });
 
-            return redirect()->back();
+        if (!$result['ok']) {
+            session()->flash('failedMsg', $result['message']);
+            return redirect()->back()->withInput();
         }
+
+        session()->flash('successMsg', 'Your DAO activation ($1,250) has been completed successfully.');
+        return redirect()->back();
     }
 
     public function createDaoTopup(Request $request,  $packageService)

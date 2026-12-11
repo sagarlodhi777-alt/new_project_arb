@@ -1,5 +1,5 @@
 @extends('member.layouts.main')
-@section('title', 'Staking Details')
+@section('title', 'DAO Details')
 @section('container')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css">
     <link href="https://cdn.datatables.net/2.1.5/css/dataTables.bootstrap5.css">
@@ -13,9 +13,9 @@
             <!-- row -->
             <div class="row justify-content-center">
                 <div class="mb-3 mt-5">
-                    <h5 class="fw-medium mb-0">Investment Details</h5>
+                    <h5 class="fw-medium mb-0">DAO Details</h5>
                     <div class="text-muted fs-13 op-8 mb-3">
-                        create your Investment
+                        Your DAO activation details
                     </div>
                 </div>
 
@@ -32,7 +32,7 @@
                     @endif
                     <div class="card custom-card">
                         <div class="card-header">
-                            <h4 class="card-title">Investment Details </h4>
+                            <h4 class="card-title">DAO Details</h4>
                         </div>
                         <div class="card-body">
                             <div class="table-responsive" style="overflow: auto">
@@ -40,13 +40,11 @@
                                     <thead>
                                         <tr>
                                             <th>{{ __('S.No') }}</th>
-                                            <th>{{ __('Invest Date') }}</th>
+                                            <th>{{ __('Activation Date') }}</th>
                                             <th>{{ __('Memberid') }}</th>
                                             <th>{{ __('Name') }}</th>
-                                            <th>{{ __('Invest Amount') }}</th>
-                                            <!--<th>{{ __('Package') }}</th>-->
-                                            <th>{{ __('Rate') }}</th>
-                                            <th>{{ __('Paid Installments') }}</th>
+                                            <th>{{ __('DAO Amount') }}</th>
+                                            <th>{{ __('Package') }}</th>
                                             <th>{{ __('Status') }}</th>
                                         </tr>
                                     </thead>
@@ -61,9 +59,7 @@
                                                 <td>{{ $list['memberid'] }}</td>
                                                 <td>{{ getName($list['memberid']) }}</td>
                                                 <td>$ {{ $list['invest_amount'] }}</td>
-                                                <!--<td>{{ $list['package'] }}</td>-->
-                                                <td>{{ $list['rate'] }} %</td>
-                                                <td>{{ $list['installments'] }}</td>
+                                                <td>{{ $list['package_name'] }}</td>
                                                 <td>
                                                     @if ($list['status'] == 'Active')
                                                         <button

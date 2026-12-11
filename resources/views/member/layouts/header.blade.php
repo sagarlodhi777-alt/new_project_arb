@@ -1138,6 +1138,10 @@
                                     <a href="{{ url('/member/dao/dao-details') }}" class="side-menu__item">DAO
                                         Details</a>
                                 </li>
+                                <li class="slide">
+                                    <a href="{{ url('/member/dao/binary-incomes') }}" class="side-menu__item">DAO
+                                        Binary Income</a>
+                                </li>
 
                             </ul>
                         </li>
@@ -1159,13 +1163,12 @@
                                 <!--    </a>-->
                                 <!--</li>-->
 
-                                <li class="slide">
+                                {{-- <li class="slide">
                                     <a href="{{ url('member/income/staking-incomes') }}"
                                         class="side-menu__item">Staking
                                         Income
                                     </a>
-                                </li>
-
+                                </li> --}}
 
                                 <li class="slide">
                                     <a href="{{ url('member/income/level-incomes') }}" class="side-menu__item">Level
@@ -1174,11 +1177,24 @@
                                 </li>
 
                                 <li class="slide">
+                                    <a href="{{ url('member/income/global-single-leg-incomes') }}"
+                                        class="side-menu__item">Global Single Leg Income
+                                    </a>
+                                </li>
+
+                                <li class="slide">
+                                    <a href="{{ url('member/income/binary-incomes') }}"
+                                        class="side-menu__item">Binary
+                                        Income
+                                    </a>
+                                </li>
+
+                                {{-- <li class="slide">
                                     <a href="{{ url('member/income/direct-incomes') }}"
                                         class="side-menu__item">Direct
                                         Income
                                     </a>
-                                </li>
+                                </li> --}}
 
                                 <!--<li class="slide">-->
                                 <!--    <a href="{{ url('member/income/monthly-roi-incomes') }}" class="side-menu__item">Monthly ROI-->
@@ -1247,6 +1263,25 @@
                                 <li class="slide">
                                     <a href="{{ url('/member/levels/level-members-table') }}"
                                         class="side-menu__item">Level Member Table</a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <li class="slide has-sub">
+                            <a href="javascript:void(0);" class="side-menu__item">
+                                <div class="side-menu__icon mt-1">
+                                    <i class="bx bx-network-chart"></i>
+                                </div>
+                                <span class="side-menu__label">Pool Section</span>
+                                <i class="fe fe-chevron-right side-menu__angle"></i>
+                            </a>
+                            <ul class="slide-menu child1">
+                                <li class="slide side-menu__label1">
+                                    <a href="javascript:void(0)">Pool Section</a>
+                                </li>
+                                <li class="slide">
+                                    <a href="{{ url('/member/pool/genealogy') }}"
+                                        class="side-menu__item">Pool Genealogy</a>
                                 </li>
                             </ul>
                         </li>

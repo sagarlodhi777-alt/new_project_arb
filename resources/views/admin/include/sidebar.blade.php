@@ -89,8 +89,8 @@
                     class="nav-item {{ $segment1 == 'alerts' || $segment1 == 'buttons' || $segment1 == 'badges' || $segment1 == 'navigation' ? 'active open' : '' }} has-sub">
                     <a href="#"><i class="ik ik-tag"></i><span>{{ __('Staking Section') }}</span></a>
                     <div class="submenu-content">
-                        <a href="{{ url('admin/incomes/staking-incomes') }}"
-                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Staking Income') }}</a>  
+                        {{-- <a href="{{ url('admin/incomes/staking-incomes') }}"
+                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Staking Income') }}</a> --}}
                         <a href="{{ url('admin/incomes/staking-details') }}"
                             class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Staking Details') }}</a>
                     </div>
@@ -104,10 +104,16 @@
                         <!--    class="menu-item {{ $segment1 == 'badges' ? 'active' : '' }}">{{ __('Level Details') }}</a>  -->
                         <a href="{{ url('admin/incomes/level-incomes') }}"
                             class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Level Incomes') }}</a>
+                        <a href="{{ url('admin/incomes/global-single-leg-incomes') }}"
+                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Global Single Leg Income') }}</a>
+                        <a href="{{ url('admin/incomes/binary-incomes') }}"
+                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Binary Income') }}</a>
+                        <a href="{{ url('admin/incomes/dao-binary-incomes') }}"
+                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('DAO Binary Income') }}</a>
                         <a href="{{ url('admin/incomes/reward-incomes') }}"
                             class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Reward Income') }}</a>
-                        <a href="{{ url('admin/incomes/direct-incomes') }}"
-                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Direct Income') }}</a>
+                        {{-- <a href="{{ url('admin/incomes/direct-incomes') }}"
+                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Direct Income') }}</a> --}}
                         <!--<a href="{{ url('admin/incomes/monthly-roi-incomes') }}"-->
                         <!--    class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Monthly ROI Income') }}</a>-->
                     </div>

@@ -75,7 +75,7 @@
                                     <label class="form-label">DAO Amount</label>
 
                                     <input type="number" class="form-control" name="amount" id="amount"
-                                        value="1250" step="1" placeholder="Enter DAO Amount" disabled
+                                        value="1250" step="1" placeholder="Enter DAO Amount" readonly
                                         >
 
                                     <small id="amount_limit" class="text-warning d-block mt-2"></small>
@@ -112,7 +112,19 @@
                                 </div>
                                 <div class="col-sm-12 m-b30 mt-3">
                                     <input type="hidden" class="form-control" value="{{ csrf_token() }}" id="csrf">
-                                    <button type="submit" class="btn btn-primary float-end" id="act_btn">Create Investment</button>
+                                    @if (!empty($isDaoActive))
+                                        <div class="alert alert-info mb-3" role="alert">
+                                            Your DAO ($1,250) is already active.
+                                        </div>
+                                        <button type="button" class="btn btn-secondary float-end" disabled>DAO Already Active</button>
+                                    @elseif (($data['status'] ?? '') !== 'Active')
+                                        <div class="alert alert-warning mb-3" role="alert">
+                                            Your account is not active. Please activate your account first before activating DAO.
+                                        </div>
+                                        <button type="button" class="btn btn-secondary float-end" disabled>Account Not Active</button>
+                                    @else
+                                        <button type="submit" class="btn btn-primary float-end" id="act_btn">Activate DAO</button>
+                                    @endif
                                 </div>
                             </div>
                         </form>
@@ -125,139 +137,8 @@
 
     <script>
         $(document).ready(function() {
-
-            function setPackageLimit() {
-
-                var packageName = $('#stak_package').val();
-
-                var minAmount = '';
-                var maxAmount = '';
-                var limitText = '';
-
-                if (packageName == 'Silver') {
-
-                    minAmount = 100;
-                    maxAmount = 1000;
-
-                    limitText = 'Minimum Amount: $100 | Maximum Amount: $1,000';
-
-                } else if (packageName == 'Gold') {
-
-                    minAmount = 1100;
-                    maxAmount = 5000;
-
-                    limitText = 'Minimum Amount: $1,100 | Maximum Amount: $5,000';
-
-                } else if (packageName == 'Platinum') {
-
-                    minAmount = 5100;
-                    maxAmount = 10000;
-
-                    limitText = 'Minimum Amount: $5,100 | Maximum Amount: $10,000';
-
-                } else if (packageName == 'Diamond') {
-
-                    minAmount = 10100;
-                    maxAmount = '';
-
-                    limitText = 'Minimum Amount: $10,100 | No Maximum Limit';
-
-                }
-
-                $('#amount').attr('min', minAmount);
-
-                if (maxAmount != '') {
-                    $('#amount').attr('max', maxAmount);
-                } else {
-                    $('#amount').removeAttr('max');
-                }
-
-                $('#amount_limit').text(limitText);
-
-                $('#amount').val('');
-                $('#amount_error').text('');
-            }
-
-
-            $('#stak_package').change(function() {
-                setPackageLimit();
-            });
-
-
-            $('#amount').on('input', function() {
-
-                var packageName = $('#stak_package').val();
-                var amount = parseFloat($(this).val());
-
-                var minAmount = 0;
-                var maxAmount = 0;
-
-                $('#amount_error').text('');
-
-                if (packageName == '') {
-                    $('#amount_error').text('Please select an investment package first.');
-                    return;
-                }
-
-                if (packageName == 'Silver') {
-
-                    minAmount = 100;
-                    maxAmount = 1000;
-
-                } else if (packageName == 'Gold') {
-
-                    minAmount = 1100;
-                    maxAmount = 5000;
-
-                } else if (packageName == 'Platinum') {
-
-                    minAmount = 5100;
-                    maxAmount = 10000;
-
-                } else if (packageName == 'Diamond') {
-
-                    minAmount = 10100;
-                    maxAmount = null;
-                }
-
-
-                if (isNaN(amount)) {
-                    return;
-                }
-
-
-                if (amount < minAmount) {
-
-                    if (maxAmount != null) {
-                        $('#amount_error').text(
-                            packageName + ' package amount must be between $' +
-                            minAmount.toLocaleString() + ' and $' +
-                            maxAmount.toLocaleString()
-                        );
-                    } else {
-                        $('#amount_error').text(
-                            packageName + ' package minimum amount is $' +
-                            minAmount.toLocaleString()
-                        );
-                    }
-
-                } else if (maxAmount != null && amount > maxAmount) {
-
-                    $('#amount_error').text(
-                        packageName + ' package amount must be between $' +
-                        minAmount.toLocaleString() + ' and $' +
-                        maxAmount.toLocaleString()
-                    );
-
-                } else {
-
-                    $('#amount_error').text('');
-                }
-
-            });
-
             var isSubmitting = false;
-            $('#stakingForm').on('submit', function(e) {
+            $('#daoForm').on('submit', function(e) {
                 if (isSubmitting) {
                     e.preventDefault();
                     return false;
@@ -268,7 +149,6 @@
                 $btn.prop('disabled', true);
                 $btn.html('<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Please wait...');
             });
-
         });
     </script>
 @endsection
