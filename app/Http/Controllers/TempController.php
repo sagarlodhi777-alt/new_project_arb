@@ -236,6 +236,11 @@ class TempController extends Controller
 
     }
 
+    public function rewardGen()
+    {
+        \App\Console\Commands\RewardGen::processRewards();
+    }
+
 }
 
 
