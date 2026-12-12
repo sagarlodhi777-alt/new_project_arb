@@ -100,24 +100,22 @@ class TempController extends Controller
         $members = MemberDetail::where([['status', 'Active'], ['rank_status', 0]])->get();
         foreach ($members as $value) {
             $memberid = $value->memberid;
-            $sponsorid = $value->sponsorid;
 
             $activated_at = $value->activated_at;
 
             $totalMembers = MemberDetail::where('activated_at', '>=', $activated_at)->count();
 
             if ($totalMembers >= 5) {
-                $level = 1;
                 $amount = 10;
 
                 if ($amount > 0) {
 
                     $insert = new SingleLegIncome;
                     $insert->memberid = $memberid;
-                    $insert->level = $level;
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -126,7 +124,7 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    levelIncome($sponsorid, $memberid, $level, $amount);
+                    
                 }
             }
         }
@@ -138,24 +136,22 @@ class TempController extends Controller
         $members = MemberDetail::where([['status', 'Active'], ['rank_status', 1]])->get();
         foreach ($members as $value) {
             $memberid = $value->memberid;
-            $sponsorid = $value->sponsorid;
-            
+
             $activated_at = $value->pool2_activated_at;
 
             $totalMembers = MemberDetail::where('pool2_activated_at', '>=', $activated_at)->count();
 
             if ($totalMembers >= 4) {
-                $level = 2;
                 $amount = 20;
 
                 if ($amount > 0) {
 
                     $insert = new SingleLegIncome;
                     $insert->memberid = $memberid;
-                    $insert->level = $level;
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
+                    $insert->level_status = 1;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -164,7 +160,6 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    levelIncome($sponsorid, $memberid, $level, $amount);
                 }
             }
         }
@@ -176,24 +171,22 @@ class TempController extends Controller
         $members = MemberDetail::where([['status', 'Active'], ['rank_status', 2]])->get();
         foreach ($members as $value) {
             $memberid = $value->memberid;
-            $sponsorid = $value->sponsorid;
 
             $activated_at = $value->pool3_activated_at;
 
             $totalMembers = MemberDetail::where('pool3_activated_at', '>=', $activated_at)->count();
 
             if ($totalMembers >= 3) {
-                $level = 3;
                 $amount = 30;
 
                 if ($amount > 0) {
 
                     $insert = new SingleLegIncome;
                     $insert->memberid = $memberid;
-                    $insert->level = $level;
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
+                    $insert->level_status = 2;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -202,7 +195,6 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    levelIncome($sponsorid, $memberid, $level, $amount);
                 }
             }
         }
@@ -214,24 +206,22 @@ class TempController extends Controller
         $members = MemberDetail::where([['status', 'Active'], ['rank_status', 3]])->get();
         foreach ($members as $value) {
             $memberid = $value->memberid;
-            $sponsorid = $value->sponsorid;
 
             $activated_at = $value->pool4_activated_at;
 
             $totalMembers = MemberDetail::where('pool4_activated_at', '>=', $activated_at)->count();
 
             if ($totalMembers >= 2) {
-                $level = 4;
                 $amount = 50;
 
                 if ($amount > 0) {
 
                     $insert = new SingleLegIncome;
                     $insert->memberid = $memberid;
-                    $insert->level = $level;
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
+                    $insert->level_status = 3;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -240,7 +230,6 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    levelIncome($sponsorid, $memberid, $level, $amount);
                 }
             }
         }
