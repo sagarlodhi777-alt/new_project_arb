@@ -4,41 +4,6 @@
 
     <!-- Responsive & Theme Color Styles for Member Panel -->
     <style>
-        /* Extra small devices (phones, 600px and down) */
-        @media only screen and (max-width: 600px) {
-            div:has(.custom-card):first-child {
-                margin-top: 20px;
-            }
-        }
-
-        /* Small devices (portrait tablets and large phones, 600px and up) */
-        @media only screen and (min-width: 600px) {
-            div:has(.custom-card):first-child {
-                margin-top: 20px;
-            }
-        }
-
-        /* Medium devices (landscape tablets, 768px and up) */
-        @media only screen and (min-width: 768px) {
-            div:has(.custom-card):first-child {
-                margin-top: 20px;
-            }
-        }
-
-        /* Large devices (laptops/desktops, 992px and up) */
-        @media only screen and (min-width: 992px) {
-            div:has(.custom-card):first-child {
-                margin-top: 0px;
-            }
-        }
-
-        /* Extra large devices (large laptops and desktops, 1200px and up) */
-        @media only screen and (min-width: 1200px) {
-            div:has(.custom-card):first-child {
-                margin-top: 0px;
-            }
-        }
-
         .reward-stat-card {
             transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
         }
@@ -54,7 +19,6 @@
             overflow: hidden;
         }
 
-        /* All Headings & Titles in Pure Bright White */
         .reward-page-title,
         .reward-card-title,
         .card-header .card-title,
@@ -65,7 +29,6 @@
         }
 
         .reward-page-title {
-            color: #ffffff !important;
             font-weight: 700 !important;
             font-size: 1.35rem !important;
             letter-spacing: -0.01em;
@@ -77,7 +40,6 @@
         }
 
         .reward-card-title {
-            color: #ffffff !important;
             font-weight: 700 !important;
             font-size: 1.05rem !important;
         }
@@ -103,21 +65,22 @@
 
         .reward-matrix-table thead th {
             font-family: 'Space Grotesk', sans-serif !important;
-            letter-spacing: 0.05em !important;
+            letter-spacing: 0.03em !important;
             text-transform: uppercase !important;
-            font-size: 0.8rem !important;
+            font-size: 0.7rem !important;
             color: #ffffff !important;
             font-weight: 700 !important;
             background: rgba(255, 255, 255, 0.06) !important;
             border-bottom: 1px solid rgba(var(--primary-rgb, 0, 255, 190), 0.3) !important;
-            padding: 1.1rem 0.9rem !important;
+            padding: 0.75rem 0.45rem !important;
         }
 
         .reward-matrix-table tbody td {
-            padding: 1rem 0.9rem !important;
+            padding: 0.72rem 0.45rem !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
             vertical-align: middle !important;
             color: #ffffff !important;
+            font-size: 0.82rem !important;
         }
 
         .reward-matrix-table tr:hover td {
@@ -125,7 +88,6 @@
         }
 
         .reward-rank-title {
-            color: #ffffff !important;
             font-weight: 700 !important;
             font-size: 0.95rem !important;
         }
@@ -133,13 +95,13 @@
         .reward-leg-value {
             color: #ffffff !important;
             font-weight: 700 !important;
-            font-size: 0.88rem !important;
+            font-size: 0.85rem !important;
         }
 
         .reward-leg-target {
-            color: rgba(255, 255, 255, 0.75) !important;
+            color: rgba(255, 255, 255, 0.72) !important;
             font-weight: 400 !important;
-            font-size: 0.82rem !important;
+            font-size: 0.8rem !important;
         }
 
         .member-theme-pill {
@@ -160,209 +122,166 @@
         <div class="container-fluid">
 
             @php
-                $memberid = $data['memberid'];
-                $directs = DB::table('member_details')
-                    ->where('sponsorid', $memberid)
-                    ->orderBy('team_biz', 'desc')
-                    ->get();
-                
-                $powerLegBiz = (int) ($directs->first()->team_biz ?? 0);
-                $remainingDirects = $directs->slice(1);
-                $weakerLegBiz = (int) ($remainingDirects->sum('team_biz') ?? 0);
-                $totalTeamBiz = (int) ($data['team_biz'] ?? ($powerLegBiz + $weakerLegBiz));
-                $currentRank = $data['rank'] ?? 'Member';
+                $leftTotal = (float) ($data['left_amount'] ?? 0);
+                $rightTotal = (float) ($data['right_amount'] ?? 0);
+                $remainingLeft = $leftTotal;
+                $remainingRight = $rightTotal;
 
-                // Tiers mapping from TempController::rewardGen()
                 $tiers = [
-                    [
-                        'num' => 1,
-                        'name' => 'Silver',
-                        'power_req' => 5000,
-                        'weaker_req' => 5000,
-                        'total_req' => 10000,
-                        'reward' => 125,
-                        'status_level' => 1,
-                    ],
-                    [
-                        'num' => 2,
-                        'name' => 'Gold',
-                        'power_req' => 20000,
-                        'weaker_req' => 20000,
-                        'total_req' => 40000,
-                        'reward' => 375,
-                        'status_level' => 2,
-                    ],
-                    [
-                        'num' => 3,
-                        'name' => 'Platinum',
-                        'power_req' => 65000,
-                        'weaker_req' => 65000,
-                        'total_req' => 130000,
-                        'reward' => 1125,
-                        'status_level' => 3,
-                    ],
-                    [
-                        'num' => 4,
-                        'name' => 'Ruby',
-                        'power_req' => 215000,
-                        'weaker_req' => 215000,
-                        'total_req' => 430000,
-                        'reward' => 3750,
-                        'status_level' => 4,
-                    ],
-                    [
-                        'num' => 5,
-                        'name' => 'Emerald',
-                        'power_req' => 515000,
-                        'weaker_req' => 515000,
-                        'total_req' => 1030000,
-                        'reward' => 7500,
-                        'status_level' => 5,
-                    ],
-                    [
-                        'num' => 6,
-                        'name' => 'Sapphire',
-                        'power_req' => 1415000,
-                        'weaker_req' => 1415000,
-                        'total_req' => 2830000,
-                        'reward' => 22500,
-                        'status_level' => 6,
-                    ],
-                    [
-                        'num' => 7,
-                        'name' => 'Blue Diamond',
-                        'power_req' => 4115000,
-                        'weaker_req' => 4115000,
-                        'total_req' => 8230000,
-                        'reward' => 67500,
-                        'status_level' => 7,
-                    ],
-                    [
-                        'num' => 8,
-                        'name' => 'Crown Diamond',
-                        'power_req' => 13115000,
-                        'weaker_req' => 13115000,
-                        'total_req' => 26230000,
-                        'reward' => 225000,
-                        'status_level' => 8,
-                    ],
-                    [
-                        'num' => 9,
-                        'name' => 'Regal Diamond',
-                        'power_req' => 31115000,
-                        'weaker_req' => 31115000,
-                        'total_req' => 62230000,
-                        'reward' => 450000,
-                        'status_level' => 9,
-                    ],
-                    [
-                        'num' => 10,
-                        'name' => 'Imperial Crown Diamond',
-                        'power_req' => 67115000,
-                        'weaker_req' => 67115000,
-                        'total_req' => 134230000,
-                        'reward' => 900000,
-                        'status_level' => 10,
-                    ],
+                    ['num' => 1, 'name' => 'Beginner', 'matching_req' => 1000, 'reward' => 50, 'benefit' => '—', 'non_cash' => '—'],
+                    ['num' => 2, 'name' => 'Star', 'matching_req' => 2500, 'reward' => 100, 'benefit' => '—', 'non_cash' => '—'],
+                    ['num' => 3, 'name' => 'Iron', 'matching_req' => 5000, 'reward' => 200, 'benefit' => '—', 'non_cash' => '—'],
+                    ['num' => 4, 'name' => 'Bronze', 'matching_req' => 10000, 'reward' => 500, 'benefit' => '—', 'non_cash' => '—'],
+                    ['num' => 5, 'name' => 'Copper', 'matching_req' => 25000, 'reward' => 1000, 'benefit' => '—', 'non_cash' => '—'],
+                    ['num' => 6, 'name' => 'Silver', 'matching_req' => 50000, 'reward' => 2000, 'benefit' => '—', 'non_cash' => '—'],
+                    ['num' => 7, 'name' => 'Gold', 'matching_req' => 100000, 'reward' => 5000, 'benefit' => '10% extra on hub distribution', 'non_cash' => '—'],
+                    ['num' => 8, 'name' => 'Platinum', 'matching_req' => 250000, 'reward' => 10000, 'benefit' => '+2% extra from Gold rank', 'non_cash' => '—'],
+                    ['num' => 9, 'name' => 'Titanium', 'matching_req' => 500000, 'reward' => 20000, 'benefit' => '+2% extra from Platinum rank', 'non_cash' => 'Rolex Watch'],
+                    ['num' => 10, 'name' => 'Diamond', 'matching_req' => 1000000, 'reward' => 50000, 'benefit' => '+2% extra from Titanium rank', 'non_cash' => '250 g Gold Brick'],
+                    ['num' => 11, 'name' => 'Solitaire', 'matching_req' => 2500000, 'reward' => 100000, 'benefit' => '+2% extra from Diamond rank', 'non_cash' => 'Audi / BMW'],
+                    ['num' => 12, 'name' => 'Immortal', 'matching_req' => 5000000, 'reward' => 200000, 'benefit' => '+2% extra from Solitaire rank', 'non_cash' => 'Family World Tour'],
+                    ['num' => 13, 'name' => 'Emperor', 'matching_req' => 10000000, 'reward' => 300000, 'benefit' => '+2% extra from Immortal rank', 'non_cash' => 'Villa in Dubai'],
                 ];
+
+                $gateOpen = true;
+                $achievedCount = 0;
+                $earnedCashTotal = 0;
+                $highestRankName = null;
+                $computedTiers = [];
+
+                // Sequential matching: each rank consumes its L & R target; only fresh business rolls to the next rank.
+                foreach ($tiers as $tier) {
+                    $req = (float) $tier['matching_req'];
+
+                    if ($gateOpen) {
+                        $leftProgress = min(max(0.0, $remainingLeft), $req);
+                        $rightProgress = min(max(0.0, $remainingRight), $req);
+                        $isAchieved = ($remainingLeft >= $req) && ($remainingRight >= $req);
+
+                        if ($isAchieved) {
+                            $remainingLeft -= $req;
+                            $remainingRight -= $req;
+                            $achievedCount++;
+                            $earnedCashTotal += $tier['reward'];
+                            $highestRankName = $tier['name'];
+                        } else {
+                            $gateOpen = false;
+                        }
+                    } else {
+                        $leftProgress = 0.0;
+                        $rightProgress = 0.0;
+                        $isAchieved = false;
+                    }
+
+                    $tier['left_progress'] = $leftProgress;
+                    $tier['right_progress'] = $rightProgress;
+                    $tier['left_pct'] = $req > 0 ? min(100, (int) round(($leftProgress / $req) * 100)) : 0;
+                    $tier['right_pct'] = $req > 0 ? min(100, (int) round(($rightProgress / $req) * 100)) : 0;
+                    $tier['is_achieved'] = $isAchieved;
+
+                    $computedTiers[] = $tier;
+                }
+
+                $displayRank = $highestRankName ?: ($data['rank'] ?? 'Basic');
+                $totalPossibleCash = array_sum(array_column($tiers, 'reward'));
             @endphp
 
             <!-- Page Header / Breadcrumb -->
             <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
                 <div>
-                    <h4 class="reward-page-title mb-0 d-flex align-items-center gap-2" style="color: #ffffff !important;">
+                    <h4 class="reward-page-title mb-0 d-flex align-items-center gap-2">
                         <i class="ri-trophy-line text-primary fs-22"></i>
-                        {{ __('Reward Progression & Rank Details') }}
+                        {{ __('Rank & Business Hub Rewards') }}
                     </h4>
-                    <p class="reward-page-subtitle mb-0 mt-1" style="color: rgba(255, 255, 255, 0.75) !important;">
-                        {{ config('detailsApp.name') }} &bull; Track your power & weaker leg business targets to unlock rank rewards
+                    <p class="reward-page-subtitle mb-0 mt-1">
+                        {{ config('detailsApp.name') }} &bull; Left &amp; Right matching business targets across 13 ranks
                     </p>
                 </div>
                 <div class="mt-2 mt-md-0 d-flex align-items-center gap-2 flex-wrap">
                     <div class="member-theme-pill m-0 px-3 py-2">
                         <i class="ri-vip-crown-line text-primary fs-15"></i>
-                        <span class="fs-12 text-uppercase fw-semibold" style="color: rgba(255, 255, 255, 0.75) !important;">Current Rank:</span>
-                        <strong class="text-primary fs-13">{{ $currentRank }}</strong>
+                        <span class="fs-12 text-uppercase fw-semibold" style="color: rgba(255, 255, 255, 0.75) !important;">Rank Status:</span>
+                        <strong class="text-primary fs-13">{{ $displayRank }} ({{ $achievedCount }}/13)</strong>
                     </div>
                 </div>
             </div>
             <!-- End Page Header -->
 
             <!-- Summary KPI Stats Cards -->
-            <!--<div class="row g-3 mb-4">-->
-            <!--    <div class="col-12 col-sm-6 col-xl-3">-->
-            <!--        <div class="card custom-card reward-stat-card h-100 mb-0">-->
-            <!--            <div class="top-left"></div>-->
-            <!--            <div class="top-right"></div>-->
-            <!--            <div class="bottom-left"></div>-->
-            <!--            <div class="bottom-right"></div>-->
-            <!--            <div class="card-body p-3 d-flex align-items-center justify-content-between">-->
-            <!--                <div>-->
-            <!--                    <span class="reward-card-label d-block" style="color: rgba(255, 255, 255, 0.85) !important;">Power Leg Business</span>-->
-            <!--                    <h4 class="fw-bold text-primary mb-0 mt-1">$ {{ number_format($powerLegBiz) }}</h4>-->
-            <!--                    <small class="reward-card-sublabel mt-1 d-block" style="color: rgba(255, 255, 255, 0.65) !important;">Main Leg Volume</small>-->
-            <!--                </div>-->
-            <!--                <div class="avatar avatar-md avatar-rounded bg-primary-transparent text-primary border border-primary-subtle">-->
-            <!--                    <i class="ri-flashlight-line fs-20"></i>-->
-            <!--                </div>-->
-            <!--            </div>-->
-            <!--        </div>-->
-            <!--    </div>-->
-            <!--    <div class="col-12 col-sm-6 col-xl-3">-->
-            <!--        <div class="card custom-card reward-stat-card h-100 mb-0">-->
-            <!--            <div class="top-left"></div>-->
-            <!--            <div class="top-right"></div>-->
-            <!--            <div class="bottom-left"></div>-->
-            <!--            <div class="bottom-right"></div>-->
-            <!--            <div class="card-body p-3 d-flex align-items-center justify-content-between">-->
-            <!--                <div>-->
-            <!--                    <span class="reward-card-label d-block" style="color: rgba(255, 255, 255, 0.85) !important;">Weaker Leg Business</span>-->
-            <!--                    <h4 class="fw-bold text-info mb-0 mt-1">$ {{ number_format($weakerLegBiz) }}</h4>-->
-            <!--                    <small class="reward-card-sublabel mt-1 d-block" style="color: rgba(255, 255, 255, 0.65) !important;">Other Legs Combined</small>-->
-            <!--                </div>-->
-            <!--                <div class="avatar avatar-md avatar-rounded bg-info-transparent text-info border border-info-subtle">-->
-            <!--                    <i class="ri-pie-chart-2-line fs-20"></i>-->
-            <!--                </div>-->
-            <!--            </div>-->
-            <!--        </div>-->
-            <!--    </div>-->
-            <!--    <div class="col-12 col-sm-6 col-xl-3">-->
-            <!--        <div class="card custom-card reward-stat-card h-100 mb-0">-->
-            <!--            <div class="top-left"></div>-->
-            <!--            <div class="top-right"></div>-->
-            <!--            <div class="bottom-left"></div>-->
-            <!--            <div class="bottom-right"></div>-->
-            <!--            <div class="card-body p-3 d-flex align-items-center justify-content-between">-->
-            <!--                <div>-->
-            <!--                    <span class="reward-card-label d-block" style="color: rgba(255, 255, 255, 0.85) !important;">Total Team Business</span>-->
-            <!--                    <h4 class="fw-bold text-success mb-0 mt-1">$ {{ number_format($totalTeamBiz) }}</h4>-->
-            <!--                    <small class="reward-card-sublabel mt-1 d-block" style="color: rgba(255, 255, 255, 0.65) !important;">Cumulative Team Biz</small>-->
-            <!--                </div>-->
-            <!--                <div class="avatar avatar-md avatar-rounded bg-success-transparent text-success border border-success-subtle">-->
-            <!--                    <i class="ri-group-line fs-20"></i>-->
-            <!--                </div>-->
-            <!--            </div>-->
-            <!--        </div>-->
-            <!--    </div>-->
-            <!--    <div class="col-12 col-sm-6 col-xl-3">-->
-            <!--        <div class="card custom-card reward-stat-card h-100 mb-0">-->
-            <!--            <div class="top-left"></div>-->
-            <!--            <div class="top-right"></div>-->
-            <!--            <div class="bottom-left"></div>-->
-            <!--            <div class="bottom-right"></div>-->
-            <!--            <div class="card-body p-3 d-flex align-items-center justify-content-between">-->
-            <!--                <div>-->
-            <!--                    <span class="reward-card-label d-block" style="color: rgba(255, 255, 255, 0.85) !important;">Max Reward </span>-->
-            <!--                    <h4 class="fw-bold text-primary mb-0 mt-1"></h4>-->
-            <!--                    <small class="reward-card-sublabel mt-1 d-block" style="color: rgba(255, 255, 255, 0.65) !important;">10 Ranks Total Rewards</small>-->
-            <!--                </div>-->
-            <!--                <div class="avatar avatar-md avatar-rounded bg-primary-transparent text-primary border border-primary-subtle">-->
-            <!--                    <i class="ri-trophy-line fs-20"></i>-->
-            <!--                </div>-->
-            <!--            </div>-->
-            <!--        </div>-->
-            <!--    </div>-->
-            <!--</div>-->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                    <div class="card custom-card reward-stat-card h-100 w-100 mb-0">
+                        <div class="top-left"></div>
+                        <div class="top-right"></div>
+                        <div class="bottom-left"></div>
+                        <div class="bottom-right"></div>
+                        <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="reward-card-label d-block">Left Leg Business</span>
+                                <h4 class="fw-bold text-primary mb-0 mt-1">$ {{ number_format($leftTotal) }}</h4>
+                                <small class="reward-card-sublabel mt-1 d-block">Fresh Left: $ {{ number_format($remainingLeft) }}</small>
+                            </div>
+                            <div class="avatar avatar-md avatar-rounded bg-primary-transparent text-primary border border-primary-subtle">
+                                <i class="ri-arrow-left-circle-line fs-20"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                    <div class="card custom-card reward-stat-card h-100 w-100 mb-0">
+                        <div class="top-left"></div>
+                        <div class="top-right"></div>
+                        <div class="bottom-left"></div>
+                        <div class="bottom-right"></div>
+                        <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="reward-card-label d-block">Right Leg Business</span>
+                                <h4 class="fw-bold text-info mb-0 mt-1">$ {{ number_format($rightTotal) }}</h4>
+                                <small class="reward-card-sublabel mt-1 d-block">Fresh Right: $ {{ number_format($remainingRight) }}</small>
+                            </div>
+                            <div class="avatar avatar-md avatar-rounded bg-info-transparent text-info border border-info-subtle">
+                                <i class="ri-arrow-right-circle-line fs-20"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                    <div class="card custom-card reward-stat-card h-100 w-100 mb-0">
+                        <div class="top-left"></div>
+                        <div class="top-right"></div>
+                        <div class="bottom-left"></div>
+                        <div class="bottom-right"></div>
+                        <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="reward-card-label d-block">Achieved Ranks</span>
+                                <h4 class="fw-bold text-success mb-0 mt-1">{{ $achievedCount }} / 13</h4>
+                                <small class="reward-card-sublabel mt-1 d-block">Current: {{ $displayRank }}</small>
+                            </div>
+                            <div class="avatar avatar-md avatar-rounded bg-success-transparent text-success border border-success-subtle">
+                                <i class="ri-vip-crown-line fs-20"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3 d-flex">
+                    <div class="card custom-card reward-stat-card h-100 w-100 mb-0">
+                        <div class="top-left"></div>
+                        <div class="top-right"></div>
+                        <div class="bottom-left"></div>
+                        <div class="bottom-right"></div>
+                        <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="reward-card-label d-block">Unlocked Cash Reward</span>
+                                <h4 class="fw-bold text-warning mb-0 mt-1">$ {{ number_format($earnedCashTotal) }}</h4>
+                                <small class="reward-card-sublabel mt-1 d-block">Total Pool: $ {{ number_format($totalPossibleCash) }}</small>
+                            </div>
+                            <div class="avatar avatar-md avatar-rounded bg-warning-transparent text-warning border border-warning-subtle">
+                                <i class="ri-trophy-line fs-20"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Reward Table Matrix Card -->
             <div class="row">
@@ -373,12 +292,17 @@
                         <div class="bottom-left"></div>
                         <div class="bottom-right"></div>
                         <div class="card-header justify-content-between align-items-center flex-wrap gap-2">
-                            <div class="card-title reward-card-title d-flex align-items-center gap-2 mb-0" style="color: #ffffff !important;">
-                                <i class="ri-list-check-2 text-primary fs-20"></i>
-                                {{ __('Reward Ranks & Team Business Matrix') }}
+                            <div>
+                                <div class="card-title reward-card-title d-flex align-items-center gap-2 mb-1">
+                                    <i class="ri-list-check-2 text-primary fs-20"></i>
+                                    {{ __('Rank & Business Hub Rewards') }}
+                                </div>
+                                <small class="reward-page-subtitle d-block">
+                                    Matching business must be achieved on both Left &amp; Right legs. After each rank is achieved, only fresh business counts toward the next rank.
+                                </small>
                             </div>
                             <span class="badge bg-primary-transparent text-primary border border-primary-subtle px-3 py-2 fs-12 fw-semibold">
-                                <i class="ri-shield-star-line me-1"></i> 10 Milestone Ranks
+                                <i class="ri-shield-star-line me-1"></i> 13 Ranks
                             </span>
                         </div>
                         <div class="card-body p-0 p-sm-3">
@@ -386,32 +310,19 @@
                                 <table class="table text-nowrap align-middle table-hover mb-0 reward-matrix-table">
                                     <thead>
                                         <tr>
-                                            <th class="text-center" style="width: 50px; color: #ffffff !important;">#</th>
-                                            <th style="min-width: 170px; color: #ffffff !important;">Rank Name</th>
-                                            <th style="min-width: 220px; color: #ffffff !important;">Power Leg Req.</th>
-                                            <th style="min-width: 220px; color: #ffffff !important;">Weaker Leg Req.</th>
-                                            <th class="text-center" style="min-width: 170px; color: #ffffff !important;">Total Team Biz Req.</th>
-                                            <th class="text-end" style="min-width: 150px; color: #ffffff !important;">Reward Amount</th>
-                                            <th class="text-center" style="min-width: 130px; color: #ffffff !important;">Status</th>
+                                            <th class="text-center" style="width: 36px;">#</th>
+                                            <th>Rank</th>
+                                            <th class="text-center">Matching (L &amp; R)</th>
+                                            <th>Left Leg (Fresh)</th>
+                                            <th>Right Leg (Fresh)</th>
+                                            <th class="text-end">Reward</th>
+                                            <th>Additional Benefit</th>
+                                            <th>Non-Cash Reward</th>
+                                            <th class="text-center">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach ($tiers as $tier)
-                                            @php
-                                                $powerAchieved = min($powerLegBiz, $tier['power_req']);
-                                                $powerPct = min(100, round(($powerAchieved / $tier['power_req']) * 100));
-
-                                                $weakerAchieved = min($weakerLegBiz, $tier['weaker_req']);
-                                                $weakerPct = min(100, round(($weakerAchieved / $tier['weaker_req']) * 100));
-
-                                                $isAchieved = ($powerLegBiz >= $tier['power_req']) && 
-                                                              ($weakerLegBiz >= $tier['weaker_req']) && 
-                                                              ($totalTeamBiz >= $tier['total_req']);
-
-                                                if (($data['rank_status'] ?? 0) >= $tier['status_level']) {
-                                                    $isAchieved = true;
-                                                }
-                                            @endphp
+                                        @foreach ($computedTiers as $tier)
                                             <tr>
                                                 <td class="text-center">
                                                     <span class="avatar avatar-sm avatar-rounded bg-primary-transparent text-primary border border-primary-subtle fw-bold fs-12">
@@ -419,51 +330,64 @@
                                                     </span>
                                                 </td>
                                                 <td>
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <div class="avatar avatar-xs avatar-rounded bg-primary-transparent text-primary border border-primary-subtle">
-                                                            <i class="ri-vip-crown-fill fs-12"></i>
-                                                        </div>
-                                                        <span class="reward-rank-title" style="color: #ffffff !important;">{{ $tier['name'] }}</span>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="reward-leg-value" style="color: #ffffff !important;">$ {{ number_format($powerAchieved) }} <span class="reward-leg-target" style="color: rgba(255, 255, 255, 0.75) !important;">/ $ {{ number_format($tier['power_req']) }}</span></span>
-                                                        <span class="badge bg-primary-transparent text-primary fs-11 fw-semibold">{{ $powerPct }}%</span>
-                                                    </div>
-                                                    <div class="progress reward-progress-track">
-                                                        <div class="progress-bar bg-primary" role="progressbar" 
-                                                             style="width: {{ $powerPct }}%; border-radius: 999px; background: linear-gradient(90deg, rgb(var(--primary-rgb, 0, 255, 190)), #0077ff) !important;" 
-                                                             aria-valuenow="{{ $powerPct }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="reward-leg-value" style="color: #ffffff !important;">$ {{ number_format($weakerAchieved) }} <span class="reward-leg-target" style="color: rgba(255, 255, 255, 0.75) !important;">/ $ {{ number_format($tier['weaker_req']) }}</span></span>
-                                                        <span class="badge bg-info-transparent text-info fs-11 fw-semibold">{{ $weakerPct }}%</span>
-                                                    </div>
-                                                    <div class="progress reward-progress-track">
-                                                        <div class="progress-bar bg-info" role="progressbar" 
-                                                             style="width: {{ $weakerPct }}%; border-radius: 999px; background: linear-gradient(90deg, rgb(72, 247, 238), #0077ff) !important;" 
-                                                             aria-valuenow="{{ $weakerPct }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                                    </div>
+                                                    <span class="reward-rank-title">{{ $tier['name'] }}</span>
                                                 </td>
                                                 <td class="text-center">
-                                                    <span class="badge bg-primary-transparent text-primary border border-primary-subtle px-3 py-2 fs-12 fw-semibold">
-                                                        $ {{ number_format($tier['total_req']) }}
+                                                    <span class="badge bg-primary-transparent text-primary border border-primary-subtle px-2 py-1 fs-12 fw-semibold">
+                                                        $ {{ number_format($tier['matching_req']) }}
                                                     </span>
                                                 </td>
-                                                <td class="text-end">
-                                                    <span class="fw-bold text-primary fs-15 font-space-grotesk">$ {{ number_format($tier['reward']) }}</span>
+                                                <td>
+                                                    <div class="d-flex align-items-center justify-content-between mb-1 gap-2">
+                                                        <span class="reward-leg-value">$ {{ number_format($tier['left_progress']) }} <span class="reward-leg-target">/ $ {{ number_format($tier['matching_req']) }}</span></span>
+                                                        <span class="badge bg-primary-transparent text-primary fs-11 fw-semibold">{{ $tier['left_pct'] }}%</span>
+                                                    </div>
+                                                    <div class="progress reward-progress-track">
+                                                        <div class="progress-bar bg-primary" role="progressbar"
+                                                             style="width: {{ $tier['left_pct'] }}%; border-radius: 999px; background: linear-gradient(90deg, rgb(var(--primary-rgb, 0, 255, 190)), #0077ff) !important;"
+                                                             aria-valuenow="{{ $tier['left_pct'] }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                    </div>
                                                 </td>
-                                                <td class="text-center">
-                                                    @if ($isAchieved)
-                                                        <span class="badge bg-success-transparent text-success border border-success-subtle px-3 py-2 fs-12 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
-                                                            <i class="ri-checkbox-circle-fill fs-13"></i> Achieved
+                                                <td>
+                                                    <div class="d-flex align-items-center justify-content-between mb-1 gap-2">
+                                                        <span class="reward-leg-value">$ {{ number_format($tier['right_progress']) }} <span class="reward-leg-target">/ $ {{ number_format($tier['matching_req']) }}</span></span>
+                                                        <span class="badge bg-info-transparent text-info fs-11 fw-semibold">{{ $tier['right_pct'] }}%</span>
+                                                    </div>
+                                                    <div class="progress reward-progress-track">
+                                                        <div class="progress-bar bg-info" role="progressbar"
+                                                             style="width: {{ $tier['right_pct'] }}%; border-radius: 999px; background: linear-gradient(90deg, rgb(72, 247, 238), #0077ff) !important;"
+                                                             aria-valuenow="{{ $tier['right_pct'] }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                    </div>
+                                                </td>
+                                                <td class="text-end">
+                                                    <span class="fw-bold text-primary fs-15">$ {{ number_format($tier['reward']) }}</span>
+                                                </td>
+                                                <td>
+                                                    @if ($tier['benefit'] !== '—')
+                                                        <span class="badge bg-warning-transparent text-warning border border-warning-subtle px-2 py-1 fs-12 fw-semibold">
+                                                            {{ $tier['benefit'] }}
                                                         </span>
                                                     @else
-                                                        <span class="badge bg-secondary-transparent text-muted border border-secondary-subtle px-3 py-2 fs-12 fw-semibold d-inline-flex align-items-center gap-1">
-                                                            <i class="ri-time-line fs-13"></i> Pending
+                                                        <span class="text-muted">—</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if ($tier['non_cash'] !== '—')
+                                                        <span class="badge bg-success-transparent text-success border border-success-subtle px-2 py-1 fs-12 fw-semibold">
+                                                            <i class="ri-gift-line me-1"></i>{{ $tier['non_cash'] }}
+                                                        </span>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    @if ($tier['is_achieved'])
+                                                        <span class="badge bg-success-transparent text-success border border-success-subtle px-2 py-1 fs-11 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
+                                                            <i class="ri-checkbox-circle-fill fs-12"></i> Achieved
+                                                        </span>
+                                                    @else
+                                                        <span class="badge bg-secondary-transparent text-muted border border-secondary-subtle px-2 py-1 fs-11 fw-semibold d-inline-flex align-items-center gap-1">
+                                                            <i class="ri-time-line fs-12"></i> Pending
                                                         </span>
                                                     @endif
                                                 </td>
@@ -471,6 +395,15 @@
                                         @endforeach
                                     </tbody>
                                 </table>
+                            </div>
+
+                            <div class="p-3 mt-3 rounded border border-secondary-subtle" style="background: rgba(255, 255, 255, 0.03);">
+                                <div class="fw-semibold text-white mb-1 fs-13">
+                                    <i class="ri-gift-2-line text-warning me-1"></i> Non-Cash Rewards
+                                </div>
+                                <small class="reward-page-subtitle d-block">
+                                    From Titanium upward, each rank also carries a non-cash reward: Rolex Watch (Titanium), 250 g Gold Brick (Diamond), Audi / BMW (Solitaire), Family World Tour (Immortal), and Villa in Dubai (Emperor).
+                                </small>
                             </div>
                         </div>
                     </div>
