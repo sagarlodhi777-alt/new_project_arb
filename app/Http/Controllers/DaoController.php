@@ -138,16 +138,11 @@ class DaoController extends Controller
             $sponsorid = $memUpdate->sponsorid;
 
             $pkg = new PackageDetail();
-            $pkg->txn_date = now();
-            $pkg->order_id = 'DAO' . time() . random_int(10, 99);
             $pkg->memberid = $memberid;
-            $pkg->activated_by = 'User';
             $pkg->package = $packageName;
             $pkg->package_type = 'DAO';
             $pkg->package_value = (int) $amount;
-            $pkg->payment_mode = 'Fund Wallet';
             $pkg->status = 'Active';
-            $pkg->activated_at = now();
             $pkg->save();
 
             $memUpdate->dao_status = 1;
@@ -208,42 +203,42 @@ class DaoController extends Controller
         return redirect()->back();
     }
 
-    public function breakAmount($id)
-    {
-        $qry = DaoDetail::find($id);
-        $memberid = $qry->memberid;
-        if ($qry->status != 'Active') {
-            session()->flash('failedMsg', 'This Investment is already Deactive');
-            return redirect()->back();
-        }
-        $date = $qry->invest_date;
-        $startdate = date('Y-m-d', strtotime($date . '+6 Months'));
-        $invest_amount = $qry->invest_amount;
-        if (date('Y-m-d') >= $startdate) {
-            $service = $invest_amount * 10 / 100;
-            $rate = 10;
-        } else {
-            $service = $invest_amount * 15 / 100;
-            $rate = 15;
-        }
-        $net_amount = $invest_amount - $service;
-        $qry->break_amount = $net_amount;
-        $qry->rate = $rate;
-        $qry->break_date = date('Y-m-d');
-        $qry->deduction = $service;
-        $qry->status = "Deactive";
-        $qry->save();
+    // public function breakAmount($id)
+    // {
+    //     $qry = DaoDetail::find($id);
+    //     $memberid = $qry->memberid;
+    //     if ($qry->status != 'Active') {
+    //         session()->flash('failedMsg', 'This Investment is already Deactive');
+    //         return redirect()->back();
+    //     }
+    //     $date = $qry->invest_date;
+    //     $startdate = date('Y-m-d', strtotime($date . '+6 Months'));
+    //     $invest_amount = $qry->invest_amount;
+    //     if (date('Y-m-d') >= $startdate) {
+    //         $service = $invest_amount * 10 / 100;
+    //         $rate = 10;
+    //     } else {
+    //         $service = $invest_amount * 15 / 100;
+    //         $rate = 15;
+    //     }
+    //     $net_amount = $invest_amount - $service;
+    //     $qry->break_amount = $net_amount;
+    //     $qry->rate = $rate;
+    //     $qry->break_date = date('Y-m-d');
+    //     $qry->deduction = $service;
+    //     $qry->status = "Deactive";
+    //     $qry->save();
 
-        $member = MemberDetail::where('memberid', $memberid)->first();
-        $principal = $member->principal_wallet;
-        $member->principal_wallet += $net_amount;
-        $member->save();
+    //     $member = MemberDetail::where('memberid', $memberid)->first();
+    //     $principal = $member->principal_wallet;
+    //     $member->principal_wallet += $net_amount;
+    //     $member->save();
 
-        walletTransfer($memberid, $net_amount, 'debit', $principal, 'principal withdrawal', 'principal withdrawal Amount Added into principal wallet.');
+    //     walletTransfer($memberid, $net_amount, 'debit', $principal, 'principal withdrawal', 'principal withdrawal Amount Added into principal wallet.');
 
-        session()->flash('successMsg', 'Investment has been Break successfully.');
-        return redirect()->back();
-    }
+    //     session()->flash('successMsg', 'Investment has been Break successfully.');
+    //     return redirect()->back();
+    // }
 
     public function claimROI(Request $request)
     {

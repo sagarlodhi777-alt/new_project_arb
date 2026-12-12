@@ -85,7 +85,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @for ($level = 1; $level <= 20; $level++)
+                                        @for ($level = 1; $level <= 15; $level++)
                                             @php
                                                 $ends = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'];
                                                 $suffix = ((($level % 100) >= 11) && (($level % 100) <= 13)) ? 'th' : $ends[$level % 10];

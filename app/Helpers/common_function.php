@@ -2,9 +2,11 @@
 
 use App\Models\BinaryIncome;
 use App\Models\DaoDetail;
+use App\Models\DaoIncome;
 use App\Models\LevelIncome;
 use App\Models\MemberDetail;
 use App\Models\PackageDetail;
+use App\Models\RewardIncome;
 use App\Models\StakingDetail;
 
 function getDirectCount($memberid)
@@ -104,8 +106,11 @@ function Income3xachieved($memberid)
     if ($var) {
         $date = $var['activated_at'];
         $binary = BinaryIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
+        $level = LevelIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
+        $Reward = RewardIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('reward');
+        $dao = DaoIncome::where([['status', 'Paid'], ['memberid', $memberid], ['created_at', '>=', $date]])->sum('amount');
 
-        $totalAmount = $binary;
+        $totalAmount = $binary + $level + $Reward + $dao;
     } else {
         $totalAmount = 0;
     }

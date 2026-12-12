@@ -83,11 +83,6 @@ function updateUpline($sponsorid, $memberid)
     $var->upline_13 = optional($pool)->upline_12;
     $var->upline_14 = optional($pool)->upline_13;
     $var->upline_15 = optional($pool)->upline_14;
-    $var->upline_16 = optional($pool)->upline_15;
-    $var->upline_17 = optional($pool)->upline_16;
-    $var->upline_18 = optional($pool)->upline_17;
-    $var->upline_19 = optional($pool)->upline_18;
-    $var->upline_20 = optional($pool)->upline_19;
     $var->save();
 }
 
