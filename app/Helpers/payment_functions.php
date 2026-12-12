@@ -5,6 +5,7 @@ use App\Models\DirectIncome;
 use App\Models\ImportFund;
 use App\Models\MemberDetail;
 use App\Models\IbIncome;
+use App\Models\PackageDetail;
 use App\Models\RankIncome;
 use App\Models\LevelIncome;
 use App\Models\RewardIncome;
@@ -84,50 +85,50 @@ function stakingCapping($memberid, $staking_id)
     return $cap;
 }
 
-function levelIncome($sponsorid, $memberid, $name, $package)
-{
-    if ($sponsorid != 'Root') {
+// function levelIncome($sponsorid, $memberid, $name, $package)
+// {
+//     if ($sponsorid != 'Root') {
 
-        for ($i = 1; $i < 16; $i++) {
-            $level = $i;
-            $amount = levelRate($level);
+//         for ($i = 1; $i < 16; $i++) {
+//             $level = $i;
+//             $amount = levelRate($level);
 
-            if ($sponsorid != 'Root') {
-                $inc = MemberDetail::where('memberid', $sponsorid)->first();
-                $downline = $inc['downline'];
+//             if ($sponsorid != 'Root') {
+//                 $inc = MemberDetail::where('memberid', $sponsorid)->first();
+//                 $downline = $inc['downline'];
 
-                $insert = new LevelIncome();
-                $insert->memberid = $sponsorid;
-                $insert->level = $level;
-                $insert->package = $package;
-                $insert->amount = $amount;
-                $insert->level_id = $memberid;
-                $insert->name = $name;
-                $insert->downline = $downline;
+//                 $insert = new LevelIncome();
+//                 $insert->memberid = $sponsorid;
+//                 $insert->level = $level;
+//                 $insert->package = $package;
+//                 $insert->amount = $amount;
+//                 $insert->level_id = $memberid;
+//                 $insert->name = $name;
+//                 $insert->downline = $downline;
 
-                if ($level >= 1 && $level <= 15 && $downline >= $level) {
+//                 if ($level >= 1 && $level <= 15 && $downline >= $level) {
 
-                    $insert->status = 'Paid';
-                    $insert->save();
+//                     $insert->status = 'Paid';
+//                     $insert->save();
 
-                    $var = MemberDetail::where('memberid', $sponsorid)->first();
-                    $wallet = $var->wallet;
-                    $wallet += $amount;
-                    $var->save();
+//                     $var = MemberDetail::where('memberid', $sponsorid)->first();
+//                     $wallet = $var->wallet;
+//                     $wallet += $amount;
+//                     $var->save();
 
-                    walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Level Income', '' . $i . ' Level Income Amount Added into wallet. Payment Id-' . $insert->id);
-                } else {
-                    $insert->status = 'Flushed';
-                    $insert->save();
-                }
+//                     walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Level Income', '' . $i . ' Level Income Amount Added into wallet. Payment Id-' . $insert->id);
+//                 } else {
+//                     $insert->status = 'Flushed';
+//                     $insert->save();
+//                 }
 
-                $sponsorid = $inc['sponsorid'];
-            } else {
-                break;
-            }
-        }
-    }
-}
+//                 $sponsorid = $inc['sponsorid'];
+//             } else {
+//                 break;
+//             }
+//         }
+//     }
+// }
 
 function levelRate($level)
 {
@@ -402,3 +403,72 @@ function getJWttoken()
     return $response['token'];
 }
 
+function generateTwoSlaveIds($value, $memberid)
+{
+    for ($i = 1; $i <= 2; $i++) {
+
+        $memid = userId();
+        $var = new MemberDetail();
+        $var->memberid = $memid;
+        $var->masterid = $memberid;
+        $var->sponsorid = $memberid;
+
+        // First ID Left, Second ID Right
+        if ($i == 1) {
+            $var->position = 'Left';
+        } else {
+            $var->position = 'Right';
+        }
+
+        $package_amount = 20;
+
+        $var->name = $value->name;
+        $var->email = $value->email;
+        $var->mobile = $value->mobile;
+        $var->password = $value->password;
+        $var->txn_password = $value->txn_password;
+        $var->country = $value->country;
+        $var->member_type = 'Slave';
+        $var->status = 'Active';
+        $var->activated_at = now();
+        $var->package = $package_amount;
+        $var->self_biz = $package_amount;
+        $var->team_biz = $package_amount;
+        $var->save();
+
+        // Create investment
+        $staking = new PackageDetail();
+        $staking->memberid = $memberid;
+        $staking->package = $package_amount;
+        $staking->package_value = $package_amount;
+        $staking->package_type = 'Activaction';
+        $staking->status = 'Active';
+        $staking->save();
+
+        updateDownline($memberid);
+
+        $wallet = $value->wallet;
+        $value->wallet -= $package_amount;
+        $value->save();
+
+        // Existing income flow - keep as it is
+        updateUpline($memberid, $memid);
+        binary_count_update($memid, $memberid, $var->position);
+        addPlacementId($memid, $memberid, $var->position);
+
+        $var->refresh();
+        binary_biz_update($memid, $var->placementid, $var->position, $package_amount);
+        team_biz_update($memberid, $package_amount);
+
+        // Existing wallet transaction
+        walletTransfer(
+            $memberid,
+            $package_amount,
+            'credit',
+            $wallet,
+            'Activaction',
+            'Member ' . $memid . ' Activaction ' . $package_amount . ' $ deducted from Fund wallet'
+        );
+
+    }
+}

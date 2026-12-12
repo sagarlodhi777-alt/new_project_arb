@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BinaryIncome;
-use App\Models\DaoIncome;
+use App\Models\PackageDetail;
 use App\Models\RewardIncome;
 use App\Models\LevelIncome;
 use App\Models\MemberDetail;
@@ -22,7 +22,6 @@ class TempController extends Controller
     {
         $members = MemberDetail::where([['status', 'Active'], ['left_balance', '>=', 20], ['right_balance', '>=', 20]])->get();
         foreach ($members as $member) {
-            $selfBiz = $member['self_biz'];
 
             $left = $member['left_balance'];
             $right = $member['right_balance'];
@@ -98,6 +97,68 @@ class TempController extends Controller
         }
     }
 
+    public function levelIncomedis()
+    {
+        $incomes = SingleLegIncome::where([['status', 'Paid'], ['level_status', 0]])->whereDate('created_at', date('Y-m-d'))->get();
+        foreach ($incomes as $value) {
+            $memberid = $value['memberid'];
+            $name = getName($memberid);
+            // $share = $value['amount'];
+            $sponsorid = getSponsorid($memberid);
+            $limit = 16;
+            for ($i = 1; $i < $limit; $i++) {
+                $level = $i;
+
+                $level_amount = levelRate($level);
+
+                if ($sponsorid != 'Root') {
+                    $var = MemberDetail::where('memberid', $sponsorid)->first();
+                    $status = $var->status;
+                    $downline = $var->downline;
+
+                    $capping = capping($sponsorid);
+                    $achieved = Income3xachieved($sponsorid);
+                    $balance = $capping - $achieved;
+
+                    if ($balance <= $level_amount) {
+                        $amount = $balance;
+                    } else {
+                        $amount = $level_amount;
+                    }
+
+                    if ($amount > 0 && $status == 'Active') {
+
+                        $insert = new LevelIncome();
+                        $insert->memberid = $sponsorid;
+                        $insert->level = $level;
+                        $insert->level_id = $memberid;
+                        $insert->amount = $amount;
+                        $insert->downline = $downline;
+                        // $insert->staking_income = $share;
+                        $insert->name = $name;
+
+                        if ($level >= 1 && $level <= 15 && $downline >= $level) {
+
+                            $insert->status = 'Paid';
+                            $insert->save();
+
+                            $wallet = $var->wallet;
+                            $var->wallet += $amount;
+                            $var->save();
+
+                            walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Level Income', '' . $i . ' Level Income Amount Added into wallet.');
+                        } else {
+                            $insert->status = 'Flushed';
+                            $insert->save();
+                        }
+                    }
+
+                    $sponsorid = $var['sponsorid'];
+                }
+            }
+            $update = SingleLegIncome::where('id', $value->id)->update(['level_status' => 1]);
+        }
+    }
 
     public function singleLegIncome1()
     {
@@ -128,7 +189,7 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    
+
                 }
             }
         }
@@ -155,7 +216,7 @@ class TempController extends Controller
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
-                    $insert->level_status = 1;
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -190,7 +251,7 @@ class TempController extends Controller
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
-                    $insert->level_status = 2;
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -209,9 +270,13 @@ class TempController extends Controller
     {
         $members = MemberDetail::where([['status', 'Active'], ['rank_status', 3]])->get();
         foreach ($members as $value) {
-            $memberid = $value->memberid;
 
+            $memberid = $value->memberid;
             $activated_at = $value->pool4_activated_at;
+
+            if (!$activated_at) {
+                continue;
+            }
 
             $totalMembers = MemberDetail::where('pool4_activated_at', '>=', $activated_at)->count();
 
@@ -225,7 +290,7 @@ class TempController extends Controller
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
-                    $insert->level_status = 3;
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -234,148 +299,19 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+
+                    // Generate 2 New Slave IDs
+                    generateTwoSlaveIds($value, $memberid);
+
                 }
             }
         }
-
     }
 
     public function rewardGen()
     {
         \App\Console\Commands\RewardGen::processRewards();
     }
-
-   private function monthlyCTO()
-{
-    $start = date('Y-m-01 00:01:00', strtotime('last Month'));
-    $last = date('Y-m-t 23:59:59', strtotime('last Month'));
-    $count = PackageDetail::whereBetween('created_at', [$start, $last])->count();
-    return $count *2;
-}
-
-public function daoIncomeDis()
-    {
-        // first cto
-        $cto = $this->monthlyCTO();
-        $members = MemberDetail::where([['status', 'Active'], ['dao_status', 1]])->get();
-        $membersCount = count($members);
-        if ($cto > 0 && $membersCount > 0) {
-            $total_amount = $cto / 100 * 5;
-            $amount = $total_amount / $membersCount;
-            foreach ($members as $value) {
-                $memberid = $value->memberid;
-                $capping = capping($memberid);
-                $achieved = Income3xachieved($memberid);
-                $balance = $capping - $achieved;
-                $amount = $balance <= $amount ? $balance : $amount;
-
-                $insert = new DaoIncome();
-                $insert->memberid = $memberid;
-                $insert->monthly_cto = $cto;
-                $insert->members = $membersCount;
-                $insert->total_amount = $total_amount;
-                $insert->amount = $amount;
-                $insert->dao_rank = 'Member';
-                $insert->status = 'Paid';
-                $insert->save();
-
-                $wallet = $value->wallet;
-                $value->wallet += $amount;
-                $value->save();
-
-                walletTransfer($memberid, $amount, 'debit', $wallet, 'DAO Income', 'DAO Income amount has been transfered into wallet.');
-            }
-        }
-
-    }
-
-    public function recoveryIncomeDis()
-    {
-        $now = Carbon::now();
-
-        $members = MemberDetail::where([
-            ['status', 'Active'],
-            ['package', '>', 0],
-        ])->get();
-
-        foreach ($members as $value) {
-            $memberid = $value->memberid;
-            $packageAmount = (float) $value->package;
-
-            if ($packageAmount <= 0) {
-                continue;
-            }
-
-            // Member must have been active for at least 1 month
-            $activeFrom = $value->activated_at ?? $value->package_activated_at ?? $value->created_at;
-            if (!$activeFrom || Carbon::parse($activeFrom)->copy()->addMonthNoOverflow()->gt($now)) {
-                continue;
-            }
-
-            // If Single Leg Income grew within the last 1 month, Recovery Income stops/pauses
-            $lastSingleLeg = SingleLegIncome::where('memberid', $memberid)
-                ->where('status', 'Paid')
-                ->whereNotNull('created_at')
-                ->latest('created_at')
-                ->first();
-
-            if ($lastSingleLeg && Carbon::parse($lastSingleLeg->created_at)->copy()->addMonthNoOverflow()->gt($now)) {
-                continue;
-            }
-
-            // Monthly payout guard: skip if recovery was already paid within the last 1 month
-            $lastRecovery = RecoveryIncome::where('memberid', $memberid)
-                ->where('status', 'Paid')
-                ->whereNotNull('created_at')
-                ->latest('created_at')
-                ->first();
-
-            if ($lastRecovery && Carbon::parse($lastRecovery->created_at)->copy()->addMonthNoOverflow()->gt($now)) {
-                continue;
-            }
-
-            // Cap recovery strictly at 100% of package amount
-            $alreadyRecovered = (float) RecoveryIncome::where('memberid', $memberid)
-                ->where('status', 'Paid')
-                ->sum('amount');
-
-            $remainingCap = round($packageAmount - $alreadyRecovered, 4);
-            if ($remainingCap <= 0) {
-                continue;
-            }
-
-            $monthlyAmount = round($packageAmount * 5 / 100, 4);
-            $amount = $remainingCap <= $monthlyAmount ? $remainingCap : $monthlyAmount;
-
-            if ($amount > 0) {
-                $installment = RecoveryIncome::where('memberid', $memberid)->count() + 1;
-
-                $insert = new RecoveryIncome();
-                $insert->memberid = $memberid;
-                $insert->package_amount = $packageAmount;
-                $insert->rate = 5;
-                $insert->installment = $installment;
-                $insert->amount = $amount;
-                $insert->total_recovered = round($alreadyRecovered + $amount, 4);
-                $insert->status = 'Paid';
-                $insert->save();
-
-                $wallet = $value->wallet;
-                $value->wallet += $amount;
-                $value->save();
-
-                walletTransfer(
-                    $memberid,
-                    $amount,
-                    'debit',
-                    $wallet,
-                    'Recovery Income',
-                    'Recovery Income amount has been transfered into wallet.'
-                );
-            }
-        }
-    }
-
 }
 
 

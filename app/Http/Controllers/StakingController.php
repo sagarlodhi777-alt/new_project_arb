@@ -134,16 +134,11 @@ class StakingController extends Controller
 
             // Create investment
             $staking = new PackageDetail();
-            $staking->txn_date = now();
-            $staking->order_id = 'NRM' . time() . random_int(10, 99);
             $staking->memberid = $memberid;
-            $staking->activated_by = 'User';
-            $staking->package = (string) $amount;
-            $staking->package_type = $type;
-            $staking->package_value = (int) round($amount);
-            $staking->payment_mode = 'Fund Wallet';
+            $staking->package = $amount;
+            $staking->package_value = $amount;
+            $staking->package_type = 'Activaction';
             $staking->status = 'Active';
-            $staking->activated_at = now();
             $staking->save();
 
             if ($memUpdate->status == 'Temp') {
@@ -353,16 +348,11 @@ class StakingController extends Controller
 
             // Create investment
             $staking = new PackageDetail();
-            $staking->txn_date = now();
-            $staking->order_id = 'UPG' . time() . random_int(10, 99);
             $staking->memberid = $memberid;
-            $staking->activated_by = 'User';
-            $staking->package = (string) $amount;
-            $staking->package_type = $type;
-            $staking->package_value = (int) round($amount);
-            $staking->payment_mode = 'Fund Wallet';
+            $staking->package = $amount;
+            $staking->package_value = $amount;
+            $staking->package_type = 'Upgrade Activaction';
             $staking->status = 'Active';
-            $staking->activated_at = now();
             $staking->save();
 
             $memid = userId();
@@ -394,7 +384,6 @@ class StakingController extends Controller
             $memUpdate->save();
 
             // // Existing income flow - keep as it is
-            // binary_count_update($memberid, $placementid, $position);
             binary_biz_update($memberid, $placementid, $position, $amount);
             team_biz_update($sponsorid, $amount);
 
