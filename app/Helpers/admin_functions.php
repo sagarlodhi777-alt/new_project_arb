@@ -112,7 +112,9 @@ function totalInc()
         + totalRewardInc()
         + totalGlobalSingleLegInc()
         + totalBinaryInc()
-        + totalDaoBinaryInc();
+        + totalDaoBinaryInc()
+        + totalDaoInc()
+        + totalRecoveryInc();
     return $total;
 }
 
@@ -143,6 +145,16 @@ function totalBinaryInc()
 function totalDaoBinaryInc()
 {
     return sumAdminIncomeTable('dao_binary_incomes');
+}
+
+function totalDaoInc()
+{
+    return sumAdminIncomeTable('dao_incomes');
+}
+
+function totalRecoveryInc()
+{
+    return sumAdminIncomeTable('recovery_incomes');
 }
 
 function totalDaoAmount()

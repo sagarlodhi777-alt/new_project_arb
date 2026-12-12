@@ -126,7 +126,9 @@ function totalIncome($memberid)
         + totalRewardIncome($memberid)
         + totalGlobalSingleLegIncome($memberid)
         + totalBinaryIncome($memberid)
-        + totalDaoBinaryIncome($memberid);
+        + totalDaoBinaryIncome($memberid)
+        + totalDaoIncome($memberid)
+        + totalRecoveryIncome($memberid);
     return $total;
 }
 
@@ -157,6 +159,16 @@ function totalBinaryIncome($memberid)
 function totalDaoBinaryIncome($memberid)
 {
     return sumPaidIncomeFromTable('dao_binary_incomes', $memberid);
+}
+
+function totalDaoIncome($memberid)
+{
+    return sumPaidIncomeFromTable('dao_incomes', $memberid);
+}
+
+function totalRecoveryIncome($memberid)
+{
+    return sumPaidIncomeFromTable('recovery_incomes', $memberid);
 }
 
 /**
