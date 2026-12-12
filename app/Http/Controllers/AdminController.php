@@ -615,9 +615,9 @@ class AdminController extends Controller
         ];
     }
 
-    public function stakingDetails(Request $request)
+    public function activactionDetails(Request $request)
     {
-        $query = StakingDetail::query();
+        $query = PackageDetail::query();
         $filter = $this->applyAdminDateFilter($query, $request, 'invest_date');
         $result['sdata'] = $filter['query']->orderby('created_at', 'DESC')->get();
         $result['filterData'] = $filter['filterData'];

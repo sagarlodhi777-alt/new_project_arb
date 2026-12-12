@@ -5,8 +5,8 @@
     <link href="https://cdn.datatables.net/2.1.5/css/dataTables.bootstrap5.css">
 
     <!--**********************************
-                            Content body start
-                        ***********************************-->
+                                Content body start
+                            ***********************************-->
     <div class="main-content app-content">
         <div class="container-fluid">
 
@@ -40,11 +40,12 @@
                                     <thead>
                                         <tr>
                                             <th>{{ __('S.No') }}</th>
-                                            <th>{{ __('Invest Date') }}</th>
+                                            <th>{{ __('Date') }}</th>
                                             <th>{{ __('Memberid') }}</th>
                                             <th>{{ __('Name') }}</th>
                                             <th>{{ __('Package') }}</th>
-                                            <th>{{ __('Package Type') }}</th>
+                                            <th>{{ __('Package Amount') }}</th>
+                                            <th>{{ __('Activaction Type') }}</th>
                                             <th>{{ __('Status') }}</th>
                                         </tr>
                                     </thead>
@@ -58,15 +59,14 @@
                                                 <td>{{ date('d-m-Y', strtotime($list['created_at'])) }}</td>
                                                 <td>{{ $list['memberid'] }}</td>
                                                 <td>{{ getName($list['memberid']) }}</td>
-                                                <td>$ {{ number_format((float) ($list['package_value'] ?: $list['package']), 2) }}</td>
-                                                <td>{{ $list['package_type'] ?: 'Normal' }}</td>
+                                                <td>$ {{ number_format($list['package'], 2) }}</td>
+                                                <td>$ {{ number_format($list['package_value'], 2) }}</td>
+                                                <td>{{ $list['package_type'] }}</td>
                                                 <td>
                                                     @if ($list['status'] == 'Active')
-                                                        <button
-                                                            class="btn btn-sm btn-success">{{ $list['status'] }}</button>
+                                                        <button class="btn btn-sm btn-success">{{ $list['status'] }}</button>
                                                     @else
-                                                        <button
-                                                            class="btn btn-sm btn-danger ">{{ $list['status'] }}</button>
+                                                        <button class="btn btn-sm btn-danger ">{{ $list['status'] }}</button>
                                                     @endif
                                                 </td>
                                             </tr>
@@ -87,8 +87,8 @@
     </div>
 
     <!--**********************************
-                            Content body end
-                        ***********************************-->
+                                Content body end
+                            ***********************************-->
     @push('user-scripts')
         <!-- Jquery Cdn -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>

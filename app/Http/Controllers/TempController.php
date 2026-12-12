@@ -131,8 +131,8 @@ class TempController extends Controller
                         $insert->level_id = $memberid;
                         $insert->amount = $amount;
                         $insert->downline = $downline;
-                        // $insert->staking_income = $share;
                         $insert->name = $name;
+                        // $insert->staking_income = $share;
 
                         if ($level >= 1 && $level <= 15 && $downline >= $level) {
 

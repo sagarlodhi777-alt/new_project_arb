@@ -87,12 +87,11 @@
 
                  <div
                     class="nav-item {{ $segment1 == 'alerts' || $segment1 == 'buttons' || $segment1 == 'badges' || $segment1 == 'navigation' ? 'active open' : '' }} has-sub">
-                    <a href="#"><i class="ik ik-tag"></i><span>{{ __('Staking Section') }}</span></a>
+                    <a href="#"><i class="ik ik-tag"></i><span>{{ __('Activaction Section') }}</span></a>
                     <div class="submenu-content">
-                        {{-- <a href="{{ url('admin/incomes/staking-incomes') }}"
-                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Staking Income') }}</a> --}}
-                        <a href="{{ url('admin/incomes/staking-details') }}"
-                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Staking Details') }}</a>
+                        
+                        <a href="{{ url('admin/incomes/activaction-details') }}"
+                            class="menu-item {{ $segment1 == 'alerts' ? 'active' : '' }}">{{ __('Activaction Details') }}</a>
                     </div>
                 </div> 
 

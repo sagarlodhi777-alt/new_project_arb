@@ -25,7 +25,7 @@ class DaoController extends Controller
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
         $result['sdata'] = PackageDetail::where('memberid', $result['data']['memberid'])
-            ->where('package_type', 'DAO')
+            ->where('package_type', 'DAO Activation')
             ->orderby('created_at', 'desc')
             ->get();
         return view('member.dao.dao-details')->with($result);
@@ -139,8 +139,8 @@ class DaoController extends Controller
 
             $pkg = new PackageDetail();
             $pkg->memberid = $memberid;
-            $pkg->package = $packageName;
-            $pkg->package_type = 'DAO';
+            $pkg->package = $amount;
+            $pkg->package_type = 'DAO Activation';
             $pkg->package_value = (int) $amount;
             $pkg->status = 'Active';
             $pkg->save();

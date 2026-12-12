@@ -85,7 +85,7 @@ Route::group(['prefix' => 'admin', 'middleware' => 'AdminAuth'], function () {
 
 
    // Income routes
-  Route::get('/incomes/staking-details', [AdminController::class, 'stakingDetails']);
+  Route::get('/incomes/activaction-details', [AdminController::class, 'activactionDetails']);
   Route::get('/incomes/staking-incomes', [AdminController::class, 'stakingIncomes']);
   Route::get('/incomes/level-incomes', [AdminController::class, 'levelIncomes']);
   Route::get('/incomes/reward-incomes', [AdminController::class, 'rewardIncomes']);
