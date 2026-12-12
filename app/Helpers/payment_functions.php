@@ -70,11 +70,9 @@ function p2pwalletTransfer($memberid, $amount, $type, $p2pwallet, $walletType, $
     }
 }
 
-
-
 function stakingCapping($memberid, $staking_id)
 {
-    $sum = StakingDetail::where([['memberid', $memberid], ['id','<=', $staking_id]])->sum('invest_amount');
+    $sum = StakingDetail::where([['memberid', $memberid], ['id', '<=', $staking_id]])->sum('invest_amount');
     $var = MemberDetail::where('memberid', $memberid)->first();
     $downline = $var->downline;
 
@@ -86,25 +84,69 @@ function stakingCapping($memberid, $staking_id)
     return $cap;
 }
 
+function levelIncome($sponsorid, $memberid, $name, $package)
+{
+    if ($sponsorid != 'Root') {
 
+        for ($i = 1; $i < 16; $i++) {
+            $level = $i;
+            $amount = levelRate($level);
 
+            if ($sponsorid != 'Root') {
+                $inc = MemberDetail::where('memberid', $sponsorid)->first();
+                $downline = $inc['downline'];
 
+                $insert = new LevelIncome();
+                $insert->memberid = $sponsorid;
+                $insert->level = $level;
+                $insert->package = $package;
+                $insert->amount = $amount;
+                $insert->level_id = $memberid;
+                $insert->name = $name;
+                $insert->downline = $downline;
 
+                if ($level >= 1 && $level <= 15 && $downline >= $level) {
+
+                    $insert->status = 'Paid';
+                    $insert->save();
+
+                    $var = MemberDetail::where('memberid', $sponsorid)->first();
+                    $wallet = $var->wallet;
+                    $wallet += $amount;
+                    $var->save();
+
+                    walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Level Income', '' . $i . ' Level Income Amount Added into wallet. Payment Id-' . $insert->id);
+                } else {
+                    $insert->status = 'Flushed';
+                    $insert->save();
+                }
+
+                $sponsorid = $inc['sponsorid'];
+            } else {
+                break;
+            }
+        }
+    }
+}
 
 function levelRate($level)
 {
 
     if ($level == 1) {
-        $rate = 15;
+        $rate = 7;
     } elseif ($level == 2) {
-        $rate = 10;
-    } elseif ($level >= 3 && $level <= 5) {
-        $rate = 5;
-    } elseif ($level >= 6 && $level <= 10) {
+        $rate = 4;
+    } elseif ($level == 3) {
         $rate = 3;
-    } else if ($level >= 11 && $level <= 20) {
-        $rate = 2;
-    }else {
+    } elseif ($level == 4) {
+        $rate = 2.5;
+    } elseif ($level >= 5 && $level <= 6) {
+        $rate = 1.5;
+    } elseif ($level >= 7 && $level <= 8) {
+        $rate = 1;
+    } else if ($level >= 9 && $level <= 15) {
+        $rate = 0.5;
+    } else {
         $rate = 0;
     }
 
@@ -203,7 +245,7 @@ function addOnBonus($sponsorid, $deposit_amount, $count, $memberid)
     $rate = 5;
     $Bonusamount = $deposit_amount / 100 * $rate;
 
-    if ($sponsorid == 'Active' ||  $sponsorid != 'Root') {
+    if ($sponsorid == 'Active' || $sponsorid != 'Root') {
 
         $capping = capping($sponsorid);
         $achieved = Income3xachieved($sponsorid);
@@ -224,7 +266,7 @@ function addOnBonus($sponsorid, $deposit_amount, $count, $memberid)
             $var->depositid = $memberid;
             $var->status = 'Paid';
             $var->save();
-            
+
             $mem = MemberDetail::where('memberid', $sponsorid)->first();
             $wallet = $mem->wallet;
             $mem->wallet += $amount;
@@ -244,7 +286,7 @@ function team_roi_update($sponsorid, $value)
             $query->roi_biz += $value;
             $query->save();
             if ($query->reward_status > 0) {
-               break;
+                break;
             }
             $sponsorid = $query->sponsorid;
         } else {

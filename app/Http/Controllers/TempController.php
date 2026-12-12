@@ -50,7 +50,7 @@ class TempController extends Controller
                     $capping = capping($memberid);
                     $achieved = Income3xachieved($memberid);
                     $balance = $capping - $achieved;
-                    
+
                     $c_amount = $rate * $matching;
 
                     if ($c_amount > $balance) {
@@ -95,61 +95,156 @@ class TempController extends Controller
     }
 
 
-    public function singleLegIncome()
+    public function singleLegIncome1()
     {
-        $levels = [
-            1 => ['staking' => 0, 'commision' => 2, 'team' => 25, 'rank_status' => 0],
-            2 => ['staking' => 0, 'commision' => 5, 'team' => 100, 'rank_status' => 1],
-            3 => ['staking' => 0, 'commision' => 9, 'team' => 300, 'rank_status' => 2],
-            4 => ['staking' => 20, 'commision' => 18, 'team' => 750, 'rank_status' => 3],
-            5 => ['staking' => 50, 'commision' => 40, 'team' => 1750, 'rank_status' => 4],
-            6 => ['staking' => 120, 'commision' => 100, 'team' => 4750, 'rank_status' => 5],
-            7 => ['staking' => 270, 'commision' => 250, 'team' => 11250, 'rank_status' => 6],
-            8 => ['staking' => 570, 'commision' => 500, 'team' => 26250, 'rank_status' => 7],
-            9 => ['staking' => 1170, 'commision' => 1000, 'team' => 66250, 'rank_status' => 8],
-            10 => ['staking' => 2370, 'commision' => 2000, 'team' => 166250, 'rank_status' => 9],
-            11 => ['staking' => 4870, 'commision' => 5000, 'team' => 366250, 'rank_status' => 10],
-            12 => ['staking' => 9870, 'commision' => 10000, 'team' => 766250, 'rank_status' => 11],
-            13 => ['staking' => 17870, 'commision' => 15000, 'team' => 1366250, 'rank_status' => 12],
-            14 => ['staking' => 27870, 'commision' => 20000, 'team' => 2166250, 'rank_status' => 13],
-            15 => ['staking' => 52870, 'commision' => 50000, 'team' => 3166250, 'rank_status' => 14],
-        ];
+        $members = MemberDetail::where([['status', 'Active'], ['rank_status', 0]])->get();
+        foreach ($members as $value) {
+            $memberid = $value->memberid;
+            $sponsorid = $value->sponsorid;
 
-        foreach ($levels as $level => $data) {
+            $activated_at = $value->activated_at;
 
-            $members = MemberDetail::where([['status', 'Active'], ['rank_status', $data['rank_status']], ['self_biz', '>=', $data['staking']]])->get();
-            foreach ($members as $value) {
-                $memberid = $value->memberid;
-                $self_biz = $value->self_biz;
-                $activated_at = $value->activated_at;
+            $totalMembers = MemberDetail::where('activated_at', '>=', $activated_at)->count();
 
-                $totalMembers = MemberDetail::where('activated_at', '>=', $activated_at)->count();
+            if ($totalMembers >= 5) {
+                $level = 1;
+                $amount = 10;
 
-                if ($totalMembers >= $data['team']) {
-                    $level = $level;
-                    $amount = $data['commision'];
+                if ($amount > 0) {
 
-                    if ($amount > 0) {
+                    $insert = new SingleLegIncome;
+                    $insert->memberid = $memberid;
+                    $insert->level = $level;
+                    $insert->team = $totalMembers;
+                    $insert->amount = $amount;
+                    $insert->status = 'Paid';
+                    $insert->save();
 
-                        $insert = new SingleLegIncome;
-                        $insert->memberid = $memberid;
-                        $insert->level = $level;
-                        $insert->team = $totalMembers;
-                        $insert->amount = $amount;
-                        $insert->staking = $self_biz;
-                        $insert->status = 'Paid';
-                        $insert->save();
+                    $value->rank_status += 1;
+                    $wallet = $value->wallet;
+                    $value->wallet += $amount;
+                    $value->save();
 
-                        $value->rank_status += 1;
-                        $wallet = $value->wallet;
-                        $value->wallet += $amount;
-                        $value->save();
-
-                        walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    }
+                    walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+                    levelIncome($sponsorid, $memberid, $level, $amount);
                 }
             }
         }
+
+    }
+
+    public function singleLegIncome2()
+    {
+        $members = MemberDetail::where([['status', 'Active'], ['rank_status', 1]])->get();
+        foreach ($members as $value) {
+            $memberid = $value->memberid;
+            $sponsorid = $value->sponsorid;
+            
+            $activated_at = $value->pool2_activated_at;
+
+            $totalMembers = MemberDetail::where('pool2_activated_at', '>=', $activated_at)->count();
+
+            if ($totalMembers >= 4) {
+                $level = 2;
+                $amount = 20;
+
+                if ($amount > 0) {
+
+                    $insert = new SingleLegIncome;
+                    $insert->memberid = $memberid;
+                    $insert->level = $level;
+                    $insert->team = $totalMembers;
+                    $insert->amount = $amount;
+                    $insert->status = 'Paid';
+                    $insert->save();
+
+                    $value->rank_status += 1;
+                    $wallet = $value->wallet;
+                    $value->wallet += $amount;
+                    $value->save();
+
+                    walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+                    levelIncome($sponsorid, $memberid, $level, $amount);
+                }
+            }
+        }
+
+    }
+
+    public function singleLegIncome3()
+    {
+        $members = MemberDetail::where([['status', 'Active'], ['rank_status', 2]])->get();
+        foreach ($members as $value) {
+            $memberid = $value->memberid;
+            $sponsorid = $value->sponsorid;
+
+            $activated_at = $value->pool3_activated_at;
+
+            $totalMembers = MemberDetail::where('pool3_activated_at', '>=', $activated_at)->count();
+
+            if ($totalMembers >= 3) {
+                $level = 3;
+                $amount = 30;
+
+                if ($amount > 0) {
+
+                    $insert = new SingleLegIncome;
+                    $insert->memberid = $memberid;
+                    $insert->level = $level;
+                    $insert->team = $totalMembers;
+                    $insert->amount = $amount;
+                    $insert->status = 'Paid';
+                    $insert->save();
+
+                    $value->rank_status += 1;
+                    $wallet = $value->wallet;
+                    $value->wallet += $amount;
+                    $value->save();
+
+                    walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+                    levelIncome($sponsorid, $memberid, $level, $amount);
+                }
+            }
+        }
+
+    }
+
+    public function singleLegIncome4()
+    {
+        $members = MemberDetail::where([['status', 'Active'], ['rank_status', 3]])->get();
+        foreach ($members as $value) {
+            $memberid = $value->memberid;
+            $sponsorid = $value->sponsorid;
+
+            $activated_at = $value->pool4_activated_at;
+
+            $totalMembers = MemberDetail::where('pool4_activated_at', '>=', $activated_at)->count();
+
+            if ($totalMembers >= 2) {
+                $level = 4;
+                $amount = 50;
+
+                if ($amount > 0) {
+
+                    $insert = new SingleLegIncome;
+                    $insert->memberid = $memberid;
+                    $insert->level = $level;
+                    $insert->team = $totalMembers;
+                    $insert->amount = $amount;
+                    $insert->status = 'Paid';
+                    $insert->save();
+
+                    $value->rank_status += 1;
+                    $wallet = $value->wallet;
+                    $value->wallet += $amount;
+                    $value->save();
+
+                    walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+                    levelIncome($sponsorid, $memberid, $level, $amount);
+                }
+            }
+        }
+
     }
 
 }
