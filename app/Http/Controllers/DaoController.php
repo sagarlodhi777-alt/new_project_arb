@@ -31,12 +31,17 @@ class DaoController extends Controller
         return view('member.dao.dao-details')->with($result);
     }
 
-    public function stakingIncomes()
+    public function daoIncome()
     {
         $memberid = session('MEMBER_ID');
         $result['data'] = MemberDetail::where('memberid', $memberid)->first();
-        $result['sData'] = DaoIncome::where('memberid', $result['data']['memberid'])->orderby('created_at', 'desc')->get();
-        return view('member.staking.staking-incomes')->with($result);
+        $result['sData'] = DaoIncome::where('memberid', $memberid)->orderby('created_at', 'desc')->get();
+        return view('member.dao.dao-incomes')->with($result);
+    }
+
+    public function stakingIncomes()
+    {
+        return $this->daoIncome();
     }
 
     public function daoBinaryIncomes()

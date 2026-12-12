@@ -775,6 +775,50 @@
                         </article>
                     </div>
                     <div class="col-12 col-md-6 col-xl-6 d-flex">
+                        <article class="member-electric-card" data-variant="cyan">
+                            <div class="member-electric-card__inner">
+                                <div class="member-electric-card__border">
+                                    <div class="member-electric-card__core"></div>
+                                </div>
+                                <div class="member-electric-card__glow member-electric-card__glow--1"></div>
+                                <div class="member-electric-card__glow member-electric-card__glow--2"></div>
+                            </div>
+                            <div class="member-electric-card__backdrop"></div>
+                            <div class="member-electric-card__content">
+                                <div class="member-electric-card__top">
+                                    <span class="member-electric-card__tag">DAO</span>
+                                    <h3 class="member-electric-card__title">DAO Income</h3>
+                                </div>
+                                <hr class="member-electric-card__divider">
+                                <div class="member-electric-card__bottom">
+                                    <p class="member-electric-card__value">$ {{ number_format(totalDaoIncome($data['memberid']), 2) }}</p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-6 d-flex">
+                        <article class="member-electric-card" data-variant="red">
+                            <div class="member-electric-card__inner">
+                                <div class="member-electric-card__border">
+                                    <div class="member-electric-card__core"></div>
+                                </div>
+                                <div class="member-electric-card__glow member-electric-card__glow--1"></div>
+                                <div class="member-electric-card__glow member-electric-card__glow--2"></div>
+                            </div>
+                            <div class="member-electric-card__backdrop"></div>
+                            <div class="member-electric-card__content">
+                                <div class="member-electric-card__top">
+                                    <span class="member-electric-card__tag">Income</span>
+                                    <h3 class="member-electric-card__title">Recovery Income</h3>
+                                </div>
+                                <hr class="member-electric-card__divider">
+                                <div class="member-electric-card__bottom">
+                                    <p class="member-electric-card__value">$ {{ number_format(totalRecoveryIncome($data['memberid']), 2) }}</p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-6 d-flex">
                         <article class="member-electric-card" data-variant="violet">
                             <div class="member-electric-card__inner">
                                 <div class="member-electric-card__border">

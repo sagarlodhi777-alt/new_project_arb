@@ -1,5 +1,5 @@
 @extends('member.layouts.main')
-@section('title', 'Staking Income')
+@section('title', 'DAO Income')
 @section('container')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css">
     <link href="https://cdn.datatables.net/2.1.5/css/dataTables.bootstrap5.css">
@@ -14,9 +14,9 @@
             <div class="row justify-content-center">
                 <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
                     <div class="mb-3 mt-5">
-                        <h5 class="fw-medium mb-0">Staking Income</h5>
+                        <h5 class="fw-medium mb-0">DAO Income</h5>
                         <div class="text-muted fs-13 op-8 mb-3">
-                            Earning Section
+                            DAO Section
                         </div>
                     </div>
                     <!-- Start::row-1 -->
@@ -28,7 +28,7 @@
                                 <div class="bottom-left"></div>
                                 <div class="bottom-right"></div>
                                 <div class="card-header">
-                                    <div class="card-title">Staking Income</div>
+                                    <div class="card-title">DAO Income</div>
                                 </div>
                                 <div class="card-body">
                                     <div class="table-responsive">
@@ -36,14 +36,15 @@
                                             class="table dataTable table-bordered text-nowrap w-100">
                                             <thead>
                                                 <tr>
-                                                    <th>S.No</th>
-                                                    <th>Date</th>
-                                                    <th>Memberid</th>
-                                                    <th>Total Investment</th>
-                                                    <th>Rate</th>
-                                                    <th>Installment</th>
-                                                    <th>Amount</th>
-                                                    <th>Status</th>
+                                                    <th>{{ __('S.No') }}</th>
+                                                    <th>{{ __('Date') }}</th>
+                                                    <th>{{ __('Member ID') }}</th>
+                                                    <th>{{ __('DAO Rank') }}</th>
+                                                    <th>{{ __('Monthly CTO') }}</th>
+                                                    <th>{{ __('Members') }}</th>
+                                                    <th>{{ __('Total Amount') }}</th>
+                                                    <th>{{ __('Amount') }}</th>
+                                                    <th>{{ __('Status') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -52,23 +53,22 @@
                                                 @endphp
                                                 @foreach ($sData as $list)
                                                     @php
-                                                        $mdata = getAllData($list['memberid']);
+                                                        $rowStatus = $list['status'] ?? 'Paid';
                                                     @endphp
                                                     <tr>
                                                         <td>{{ $i }}</td>
-                                                        <td>{{ date('d-m-Y', strtotime($list['created_at'])) }}</td>
+                                                        <td>{{ !empty($list['created_at']) ? date('d-m-Y', strtotime($list['created_at'])) : '-' }}</td>
                                                         <td>{{ $list['memberid'] }}</td>
-                                                        <td>$ {{ number_format($list['total_investment'], 2) }}</td>
-                                                        <td>{{ $list['rate'] }} %</td>
-                                                        <td>{{ $list['installment'] }}</td>
-                                                        <td>$ {{ $list['amount'] }}</td>
+                                                        <td>{{ $list['dao_rank'] ?? '-' }}</td>
+                                                        <td>$ {{ number_format((float) ($list['monthly_cto'] ?? 0), 2) }}</td>
+                                                        <td>{{ (int) ($list['members'] ?? 0) }}</td>
+                                                        <td>$ {{ number_format((float) ($list['total_amount'] ?? 0), 2) }}</td>
+                                                        <td>$ {{ number_format((float) ($list['amount'] ?? 0), 2) }}</td>
                                                         <td>
-                                                            @if ($list['status'] == 'Paid')
-                                                                <label
-                                                                    class="btn btn-sm btn-success">{{ $list['status'] }}</label>
+                                                            @if ($rowStatus == 'Paid')
+                                                                <label class="btn btn-sm btn-success">{{ $rowStatus }}</label>
                                                             @else
-                                                                <label
-                                                                    class="btn btn-sm btn-danger">{{ $list['status'] }}</label>
+                                                                <label class="btn btn-sm btn-danger">{{ $rowStatus }}</label>
                                                             @endif
                                                         </td>
                                                     </tr>

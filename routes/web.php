@@ -93,6 +93,8 @@ Route::group(['prefix' => 'admin', 'middleware' => 'AdminAuth'], function () {
   Route::get('/incomes/global-single-leg-incomes', [AdminController::class, 'globalSingleLegIncomes']);
   Route::get('/incomes/binary-incomes', [AdminController::class, 'binaryIncomes']);
   Route::get('/incomes/dao-binary-incomes', [AdminController::class, 'daoBinaryIncomes']);
+  Route::get('/incomes/dao-incomes', [AdminController::class, 'daoIncomes']);
+  Route::get('/incomes/recovery-incomes', [AdminController::class, 'recoveryIncomes']);
   Route::get('/incomes/monthly-roi-incomes', [AdminController::class, 'monthlyRoiIncomes']);
   Route::get('/incomes/level-details', [AdminController::class, 'levelDetails']);
   
@@ -206,6 +208,7 @@ Route::group(['prefix' => 'member', 'middleware' => 'MemberAuth'], function () {
   Route::get('/income/direct-incomes', [IncomeController::class, 'directIncomes']);
   Route::get('/income/global-single-leg-incomes', [IncomeController::class, 'globalSingleLegIncomes']);
   Route::get('/income/binary-incomes', [IncomeController::class, 'binaryIncomes']);
+  Route::get('/income/recovery-incomes', [IncomeController::class, 'recoveryIncomes']);
 //   Route::get('/income/monthly-roi-incomes', [IncomeController::class, 'monthlyRoiIncomes']);
 
   // P2p Fund Transfer

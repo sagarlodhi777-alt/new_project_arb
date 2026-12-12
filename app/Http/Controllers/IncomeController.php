@@ -71,6 +71,14 @@ class IncomeController extends Controller
         return view('member.income.binary-incomes')->with($result);
     }
 
+    public function recoveryIncomes()
+    {
+        $memberid = session('MEMBER_ID');
+        $result['data'] = MemberDetail::where('memberid', $memberid)->first();
+        $result['recoveryData'] = $this->fetchMemberIncomeRows('recovery_incomes', $memberid);
+        return view('member.income.recovery-incomes')->with($result);
+    }
+
     private function fetchMemberIncomeRows(string $table, ?string $memberid)
     {
         if (empty($memberid) || !Schema::hasTable($table)) {
