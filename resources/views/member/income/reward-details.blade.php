@@ -127,21 +127,7 @@
                 $remainingLeft = $leftTotal;
                 $remainingRight = $rightTotal;
 
-                $tiers = [
-                    ['num' => 1, 'name' => 'Beginner', 'matching_req' => 1000, 'reward' => 50, 'benefit' => '—', 'non_cash' => '—'],
-                    ['num' => 2, 'name' => 'Star', 'matching_req' => 2500, 'reward' => 100, 'benefit' => '—', 'non_cash' => '—'],
-                    ['num' => 3, 'name' => 'Iron', 'matching_req' => 5000, 'reward' => 200, 'benefit' => '—', 'non_cash' => '—'],
-                    ['num' => 4, 'name' => 'Bronze', 'matching_req' => 10000, 'reward' => 500, 'benefit' => '—', 'non_cash' => '—'],
-                    ['num' => 5, 'name' => 'Copper', 'matching_req' => 25000, 'reward' => 1000, 'benefit' => '—', 'non_cash' => '—'],
-                    ['num' => 6, 'name' => 'Silver', 'matching_req' => 50000, 'reward' => 2000, 'benefit' => '—', 'non_cash' => '—'],
-                    ['num' => 7, 'name' => 'Gold', 'matching_req' => 100000, 'reward' => 5000, 'benefit' => '10% extra on hub distribution', 'non_cash' => '—'],
-                    ['num' => 8, 'name' => 'Platinum', 'matching_req' => 250000, 'reward' => 10000, 'benefit' => '+2% extra from Gold rank', 'non_cash' => '—'],
-                    ['num' => 9, 'name' => 'Titanium', 'matching_req' => 500000, 'reward' => 20000, 'benefit' => '+2% extra from Platinum rank', 'non_cash' => 'Rolex Watch'],
-                    ['num' => 10, 'name' => 'Diamond', 'matching_req' => 1000000, 'reward' => 50000, 'benefit' => '+2% extra from Titanium rank', 'non_cash' => '250 g Gold Brick'],
-                    ['num' => 11, 'name' => 'Solitaire', 'matching_req' => 2500000, 'reward' => 100000, 'benefit' => '+2% extra from Diamond rank', 'non_cash' => 'Audi / BMW'],
-                    ['num' => 12, 'name' => 'Immortal', 'matching_req' => 5000000, 'reward' => 200000, 'benefit' => '+2% extra from Solitaire rank', 'non_cash' => 'Family World Tour'],
-                    ['num' => 13, 'name' => 'Emperor', 'matching_req' => 10000000, 'reward' => 300000, 'benefit' => '+2% extra from Immortal rank', 'non_cash' => 'Villa in Dubai'],
-                ];
+                $tiers = \App\Console\Commands\RewardGen::tiers();
 
                 $gateOpen = true;
                 $achievedCount = 0;
@@ -313,11 +299,9 @@
                                             <th class="text-center" style="width: 36px;">#</th>
                                             <th>Rank</th>
                                             <th class="text-center">Matching (L &amp; R)</th>
-                                            <th>Left Leg (Fresh)</th>
-                                            <th>Right Leg (Fresh)</th>
+                                            <th>Left Amount (Fresh)</th>
+                                            <th>Right Amount (Fresh)</th>
                                             <th class="text-end">Reward</th>
-                                            <th>Additional Benefit</th>
-                                            <th>Non-Cash Reward</th>
                                             <th class="text-center">Status</th>
                                         </tr>
                                     </thead>
@@ -326,7 +310,7 @@
                                             <tr>
                                                 <td class="text-center">
                                                     <span class="avatar avatar-sm avatar-rounded bg-primary-transparent text-primary border border-primary-subtle fw-bold fs-12">
-                                                        {{ $tier['num'] }}
+                                                        {{ $tier['level'] }}
                                                     </span>
                                                 </td>
                                                 <td>
@@ -362,24 +346,6 @@
                                                 <td class="text-end">
                                                     <span class="fw-bold text-primary fs-15">$ {{ number_format($tier['reward']) }}</span>
                                                 </td>
-                                                <td>
-                                                    @if ($tier['benefit'] !== '—')
-                                                        <span class="badge bg-warning-transparent text-warning border border-warning-subtle px-2 py-1 fs-12 fw-semibold">
-                                                            {{ $tier['benefit'] }}
-                                                        </span>
-                                                    @else
-                                                        <span class="text-muted">—</span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if ($tier['non_cash'] !== '—')
-                                                        <span class="badge bg-success-transparent text-success border border-success-subtle px-2 py-1 fs-12 fw-semibold">
-                                                            <i class="ri-gift-line me-1"></i>{{ $tier['non_cash'] }}
-                                                        </span>
-                                                    @else
-                                                        <span class="text-muted">—</span>
-                                                    @endif
-                                                </td>
                                                 <td class="text-center">
                                                     @if ($tier['is_achieved'])
                                                         <span class="badge bg-success-transparent text-success border border-success-subtle px-2 py-1 fs-11 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
@@ -395,15 +361,6 @@
                                         @endforeach
                                     </tbody>
                                 </table>
-                            </div>
-
-                            <div class="p-3 mt-3 rounded border border-secondary-subtle" style="background: rgba(255, 255, 255, 0.03);">
-                                <div class="fw-semibold text-white mb-1 fs-13">
-                                    <i class="ri-gift-2-line text-warning me-1"></i> Non-Cash Rewards
-                                </div>
-                                <small class="reward-page-subtitle d-block">
-                                    From Titanium upward, each rank also carries a non-cash reward: Rolex Watch (Titanium), 250 g Gold Brick (Diamond), Audi / BMW (Solitaire), Family World Tour (Immortal), and Villa in Dubai (Emperor).
-                                </small>
                             </div>
                         </div>
                     </div>
