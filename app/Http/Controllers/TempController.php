@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\BinaryIncome;
+use App\Models\DaoIncome;
 use App\Models\RewardIncome;
 use App\Models\LevelIncome;
 use App\Models\MemberDetail;
+use App\Models\PackageDetail;
+use App\Models\RecoveryIncome;
 use App\Models\SetRate;
 use App\Models\SingleLegIncome;
 use App\Models\StakingDetail;
 use App\Models\StakingIncome;
 use App\Models\WithdrawalRequest;
+use Carbon\Carbon;
 
 class TempController extends Controller
 {
@@ -239,6 +243,137 @@ class TempController extends Controller
     public function rewardGen()
     {
         \App\Console\Commands\RewardGen::processRewards();
+    }
+
+   private function monthlyCTO()
+{
+    $start = date('Y-m-01 00:01:00', strtotime('last Month'));
+    $last = date('Y-m-t 23:59:59', strtotime('last Month'));
+    $count = PackageDetail::whereBetween('created_at', [$start, $last])->count();
+    return $count *2;
+}
+
+public function daoIncomeDis()
+    {
+        // first cto
+        $cto = $this->monthlyCTO();
+        $members = MemberDetail::where([['status', 'Active'], ['dao_status', 1]])->get();
+        $membersCount = count($members);
+        if ($cto > 0 && $membersCount > 0) {
+            $total_amount = $cto / 100 * 5;
+            $amount = $total_amount / $membersCount;
+            foreach ($members as $value) {
+                $memberid = $value->memberid;
+                $capping = capping($memberid);
+                $achieved = Income3xachieved($memberid);
+                $balance = $capping - $achieved;
+                $amount = $balance <= $amount ? $balance : $amount;
+
+                $insert = new DaoIncome();
+                $insert->memberid = $memberid;
+                $insert->monthly_cto = $cto;
+                $insert->members = $membersCount;
+                $insert->total_amount = $total_amount;
+                $insert->amount = $amount;
+                $insert->dao_rank = 'Member';
+                $insert->status = 'Paid';
+                $insert->save();
+
+                $wallet = $value->wallet;
+                $value->wallet += $amount;
+                $value->save();
+
+                walletTransfer($memberid, $amount, 'debit', $wallet, 'DAO Income', 'DAO Income amount has been transfered into wallet.');
+            }
+        }
+
+    }
+
+    public function recoveryIncomeDis()
+    {
+        $now = Carbon::now();
+
+        $members = MemberDetail::where([
+            ['status', 'Active'],
+            ['package', '>', 0],
+        ])->get();
+
+        foreach ($members as $value) {
+            $memberid = $value->memberid;
+            $packageAmount = (float) $value->package;
+
+            if ($packageAmount <= 0) {
+                continue;
+            }
+
+            // Member must have been active for at least 1 month
+            $activeFrom = $value->activated_at ?? $value->package_activated_at ?? $value->created_at;
+            if (!$activeFrom || Carbon::parse($activeFrom)->copy()->addMonthNoOverflow()->gt($now)) {
+                continue;
+            }
+
+            // If Single Leg Income grew within the last 1 month, Recovery Income stops/pauses
+            $lastSingleLeg = SingleLegIncome::where('memberid', $memberid)
+                ->where('status', 'Paid')
+                ->whereNotNull('created_at')
+                ->latest('created_at')
+                ->first();
+
+            if ($lastSingleLeg && Carbon::parse($lastSingleLeg->created_at)->copy()->addMonthNoOverflow()->gt($now)) {
+                continue;
+            }
+
+            // Monthly payout guard: skip if recovery was already paid within the last 1 month
+            $lastRecovery = RecoveryIncome::where('memberid', $memberid)
+                ->where('status', 'Paid')
+                ->whereNotNull('created_at')
+                ->latest('created_at')
+                ->first();
+
+            if ($lastRecovery && Carbon::parse($lastRecovery->created_at)->copy()->addMonthNoOverflow()->gt($now)) {
+                continue;
+            }
+
+            // Cap recovery strictly at 100% of package amount
+            $alreadyRecovered = (float) RecoveryIncome::where('memberid', $memberid)
+                ->where('status', 'Paid')
+                ->sum('amount');
+
+            $remainingCap = round($packageAmount - $alreadyRecovered, 4);
+            if ($remainingCap <= 0) {
+                continue;
+            }
+
+            $monthlyAmount = round($packageAmount * 5 / 100, 4);
+            $amount = $remainingCap <= $monthlyAmount ? $remainingCap : $monthlyAmount;
+
+            if ($amount > 0) {
+                $installment = RecoveryIncome::where('memberid', $memberid)->count() + 1;
+
+                $insert = new RecoveryIncome();
+                $insert->memberid = $memberid;
+                $insert->package_amount = $packageAmount;
+                $insert->rate = 5;
+                $insert->installment = $installment;
+                $insert->amount = $amount;
+                $insert->total_recovered = round($alreadyRecovered + $amount, 4);
+                $insert->status = 'Paid';
+                $insert->save();
+
+                $wallet = $value->wallet;
+                $value->wallet += $amount;
+                $value->save();
+
+                walletTransfer(
+                    $memberid,
+                    $amount,
+                    'debit',
+                    $wallet,
+                    'Recovery Income',
+                    'Recovery Income amount has been transfered into wallet.'
+                );
+            }
+        }
     }
 
 }

@@ -1161,6 +1161,10 @@
                                         Details</a>
                                 </li>
                                 <li class="slide">
+                                    <a href="{{ url('/member/dao/dao-income') }}" class="side-menu__item">DAO
+                                        Income</a>
+                                </li>
+                                <li class="slide">
                                     <a href="{{ url('/member/dao/binary-incomes') }}" class="side-menu__item">DAO
                                         Binary Income</a>
                                 </li>
@@ -1207,6 +1211,13 @@
                                 <li class="slide">
                                     <a href="{{ url('member/income/binary-incomes') }}"
                                         class="side-menu__item">Binary
+                                        Income
+                                    </a>
+                                </li>
+
+                                <li class="slide">
+                                    <a href="{{ url('member/income/recovery-incomes') }}"
+                                        class="side-menu__item">Recovery
                                         Income
                                     </a>
                                 </li>

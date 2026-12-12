@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        if (Schema::hasTable('dao_incomes')) {
+            return;
+        }
+
+        Schema::create('dao_incomes', function (Blueprint $table) {
+            $table->id();
+            $table->string('memberid', 50)->index();
+            $table->decimal('monthly_cto', 18, 4)->default(0);
+            $table->unsignedInteger('members')->default(0);
+            $table->decimal('total_amount', 18, 4)->default(0);
+            $table->decimal('amount', 18, 4)->default(0);
+            $table->string('dao_rank', 100)->nullable();
+            $table->string('status', 50)->default('Paid')->index();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('dao_incomes');
+    }
+};

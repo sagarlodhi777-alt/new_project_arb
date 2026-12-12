@@ -701,6 +701,20 @@ class AdminController extends Controller
         );
     }
 
+    public function daoIncomes(Request $request)
+    {
+        return view('admin.income.dao-income')->with(
+            $this->fetchOptionalIncomeTable('dao_incomes', $request)
+        );
+    }
+
+    public function recoveryIncomes(Request $request)
+    {
+        return view('admin.income.recovery-income')->with(
+            $this->fetchOptionalIncomeTable('recovery_incomes', $request)
+        );
+    }
+
     private function fetchOptionalIncomeTable(string $table, Request $request): array
     {
         if (!Schema::hasTable($table)) {

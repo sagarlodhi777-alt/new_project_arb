@@ -226,6 +226,26 @@
                             'is_total' => false,
                         ],
                         [
+                            'title' => 'DAO Income',
+                            'subtitle' => 'Total DAO Income',
+                            'value' => (float) totalDaoInc(),
+                            'accent' => '#17a2b8',
+                            'text_class' => 'text-info',
+                            'bar_class' => 'bg-info',
+                            'icon' => 'ik ik-layers',
+                            'is_total' => false,
+                        ],
+                        [
+                            'title' => 'Recovery Income',
+                            'subtitle' => 'Total Recovery Income',
+                            'value' => (float) totalRecoveryInc(),
+                            'accent' => '#f5365c',
+                            'text_class' => 'text-danger',
+                            'bar_class' => 'bg-danger',
+                            'icon' => 'ik ik-refresh-cw',
+                            'is_total' => false,
+                        ],
+                        [
                             'title' => 'Reward Income',
                             'subtitle' => 'Total Reward Income',
                             'value' => (float) totalRewardInc(),
@@ -254,7 +274,7 @@
                             ? ($incomeCard['is_total'] ? 100 : min(100, round(($incomeCard['value'] / $totalIncomeAmount) * 100, 1)))
                             : 0;
                     @endphp
-                    <div class="col-12 col-md-6 col-xl-4 mb-4 d-flex">
+                    <div class="{{ $incomeCard['is_total'] ? 'col-12' : 'col-12 col-md-6 col-xl-4' }} mb-4 d-flex">
                         <div class="widget mb-0 w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid {{ $incomeCard['accent'] }};">
                             <div class="widget-body">
                                 <div class="d-flex justify-content-between align-items-start">
