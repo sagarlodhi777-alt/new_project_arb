@@ -394,7 +394,6 @@ class StakingController extends Controller
             $memUpdate->save();
 
             // // Existing income flow - keep as it is
-            // binary_count_update($memberid, $placementid, $position);
             binary_biz_update($memberid, $placementid, $position, $amount);
             team_biz_update($sponsorid, $amount);
 

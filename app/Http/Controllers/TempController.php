@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BinaryIncome;
+use App\Models\PackageDetail;
 use App\Models\RewardIncome;
 use App\Models\LevelIncome;
 use App\Models\MemberDetail;
@@ -94,6 +95,68 @@ class TempController extends Controller
         }
     }
 
+    public function levelIncomedis()
+    {
+        $incomes = SingleLegIncome::where([['status', 'Paid'], ['level_status', 0]])->whereDate('created_at', date('Y-m-d'))->get();
+        foreach ($incomes as $value) {
+            $memberid = $value['memberid'];
+            $name = getName($memberid);
+            // $share = $value['amount'];
+            $sponsorid = getSponsorid($memberid);
+            $limit = 16;
+            for ($i = 1; $i < $limit; $i++) {
+                $level = $i;
+
+                $level_amount = levelRate($level);
+
+                if ($sponsorid != 'Root') {
+                    $var = MemberDetail::where('memberid', $sponsorid)->first();
+                    $status = $var->status;
+                    $downline = $var->downline;
+
+                    $capping = capping($sponsorid);
+                    $achieved = Income3xachieved($sponsorid);
+                    $balance = $capping - $achieved;
+
+                    if ($balance <= $level_amount) {
+                        $amount = $balance;
+                    } else {
+                        $amount = $level_amount;
+                    }
+
+                    if ($amount > 0 && $status == 'Active') {
+
+                        $insert = new LevelIncome();
+                        $insert->memberid = $sponsorid;
+                        $insert->level = $level;
+                        $insert->level_id = $memberid;
+                        $insert->amount = $amount;
+                        $insert->downline = $downline;
+                        // $insert->staking_income = $share;
+                        $insert->name = $name;
+
+                        if ($level >= 1 && $level <= 15 && $downline >= $level) {
+
+                            $insert->status = 'Paid';
+                            $insert->save();
+
+                            $wallet = $var->wallet;
+                            $var->wallet += $amount;
+                            $var->save();
+
+                            walletTransfer($sponsorid, $amount, 'debit', $wallet, 'Level Income', '' . $i . ' Level Income Amount Added into wallet.');
+                        } else {
+                            $insert->status = 'Flushed';
+                            $insert->save();
+                        }
+                    }
+
+                    $sponsorid = $var['sponsorid'];
+                }
+            }
+            $update = SingleLegIncome::where('id', $value->id)->update(['level_status' => 1]);
+        }
+    }
 
     public function singleLegIncome1()
     {
@@ -124,7 +187,7 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
-                    
+
                 }
             }
         }
@@ -151,7 +214,7 @@ class TempController extends Controller
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
-                    $insert->level_status = 1;
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -186,7 +249,7 @@ class TempController extends Controller
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
-                    $insert->level_status = 2;
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -205,9 +268,13 @@ class TempController extends Controller
     {
         $members = MemberDetail::where([['status', 'Active'], ['rank_status', 3]])->get();
         foreach ($members as $value) {
-            $memberid = $value->memberid;
 
+            $memberid = $value->memberid;
             $activated_at = $value->pool4_activated_at;
+
+            if (!$activated_at) {
+                continue;
+            }
 
             $totalMembers = MemberDetail::where('pool4_activated_at', '>=', $activated_at)->count();
 
@@ -221,7 +288,7 @@ class TempController extends Controller
                     $insert->team = $totalMembers;
                     $insert->amount = $amount;
                     $insert->status = 'Paid';
-                    $insert->level_status = 3;
+                    $insert->level_status = 0;
                     $insert->save();
 
                     $value->rank_status += 1;
@@ -230,12 +297,14 @@ class TempController extends Controller
                     $value->save();
 
                     walletTransfer($memberid, $amount, 'debit', $wallet, 'Single Leg Income', 'Single Leg Income Amount Added into wallet.');
+
+                    // Generate 2 New Slave IDs
+                    generateTwoSlaveIds($value, $memberid);
+
                 }
             }
         }
-
     }
-
 }
 
 
