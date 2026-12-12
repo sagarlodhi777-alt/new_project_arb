@@ -19,7 +19,6 @@ class TempController extends Controller
     {
         $members = MemberDetail::where([['status', 'Active'], ['left_balance', '>=', 20], ['right_balance', '>=', 20]])->get();
         foreach ($members as $member) {
-            $selfBiz = $member['self_biz'];
 
             $left = $member['left_balance'];
             $right = $member['right_balance'];

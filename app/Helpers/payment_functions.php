@@ -404,76 +404,71 @@ function getJWttoken()
 }
 
 function generateTwoSlaveIds($value, $memberid)
-    {
-        for ($i = 1; $i <= 2; $i++) {
+{
+    for ($i = 1; $i <= 2; $i++) {
 
-            $memid = userId();
-            $var = new MemberDetail();
-            $var->memberid = $memid;
-            $var->masterid = $memberid;
-            $var->sponsorid = $memberid;
+        $memid = userId();
+        $var = new MemberDetail();
+        $var->memberid = $memid;
+        $var->masterid = $memberid;
+        $var->sponsorid = $memberid;
 
-            // First ID Left, Second ID Right
-            if ($i == 1) {
-                $var->position = 'Left';
-            } else {
-                $var->position = 'Right';
-            }
-
-            $package_amount = 20;
-
-            $var->name = $value->name;
-            $var->email = $value->email;
-            $var->mobile = $value->mobile;
-            $var->password = $value->password;
-            $var->txn_password = $value->txn_password;
-            $var->country = $value->country;
-            $var->member_type = 'Slave';
-            $var->status = 'Active';
-            $var->activated_at = now();
-            $var->package = $package_amount;
-            $var->self_biz = $package_amount;
-            $var->team_biz = $package_amount;
-            $var->save();
-
-            // Create investment
-            $staking = new PackageDetail();
-            $staking->txn_date = now();
-            $staking->order_id = 'UPG' . time() . random_int(10, 99);
-            $staking->memberid = $memid;
-            $staking->activated_by = 'User';
-            $staking->package = (string) $package_amount;
-            $staking->package_type = 'Activaction';
-            $staking->package_value = (int) round($package_amount);
-            $staking->payment_mode = 'Fund Wallet';
-            $staking->status = 'Active';
-            $staking->activated_at = now();
-            $staking->save();
-
-            updateDownline($memberid);
-
-            $wallet = $value->wallet;
-            $value->wallet -= $package_amount;
-            $value->save();
-
-            // Existing income flow - keep as it is
-            updateUpline($memberid, $memid);
-            binary_count_update($memid, $memberid, $var->position);
-            addPlacementId($memid, $memberid, $var->position);
-
-            $var->refresh();
-            binary_biz_update($memid, $var->placementid, $var->position, $package_amount);
-            team_biz_update($memberid, $package_amount);
-
-            // Existing wallet transaction
-            walletTransfer(
-                $memberid,
-                $package_amount,
-                'credit',
-                $wallet,
-                'Activaction',
-                'Member ' . $memid . ' Activaction ' . $package_amount . ' $ deducted from Fund wallet'
-            );
-
+        // First ID Left, Second ID Right
+        if ($i == 1) {
+            $var->position = 'Left';
+        } else {
+            $var->position = 'Right';
         }
+
+        $package_amount = 20;
+
+        $var->name = $value->name;
+        $var->email = $value->email;
+        $var->mobile = $value->mobile;
+        $var->password = $value->password;
+        $var->txn_password = $value->txn_password;
+        $var->country = $value->country;
+        $var->member_type = 'Slave';
+        $var->status = 'Active';
+        $var->activated_at = now();
+        $var->package = $package_amount;
+        $var->self_biz = $package_amount;
+        $var->team_biz = $package_amount;
+        $var->save();
+
+        // Create investment
+        $staking = new PackageDetail();
+        $staking->memberid = $memberid;
+        $staking->package = $package_amount;
+        $staking->package_value = $package_amount;
+        $staking->package_type = 'Activaction';
+        $staking->status = 'Active';
+        $staking->save();
+
+        updateDownline($memberid);
+
+        $wallet = $value->wallet;
+        $value->wallet -= $package_amount;
+        $value->save();
+
+        // Existing income flow - keep as it is
+        updateUpline($memberid, $memid);
+        binary_count_update($memid, $memberid, $var->position);
+        addPlacementId($memid, $memberid, $var->position);
+
+        $var->refresh();
+        binary_biz_update($memid, $var->placementid, $var->position, $package_amount);
+        team_biz_update($memberid, $package_amount);
+
+        // Existing wallet transaction
+        walletTransfer(
+            $memberid,
+            $package_amount,
+            'credit',
+            $wallet,
+            'Activaction',
+            'Member ' . $memid . ' Activaction ' . $package_amount . ' $ deducted from Fund wallet'
+        );
+
     }
+}
